@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR para el mostrador · Tarjeta de fidelidad | Isla Studio</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tarjeta.css">
+<style>
+body{background:#d9cfc4}
+.tools-print{max-width:148mm;margin:20px auto 0;display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);padding:0 8px}
+.tools-print select{min-height:40px;border:1px solid rgba(36,31,28,.28);background:#fffdfa;font:400 14px var(--sans);padding:0 8px}
+.poster{width:148mm;min-height:210mm;margin:16px auto 40px;background:var(--bg);color:var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14mm 12mm 11mm;box-shadow:0 30px 60px -30px rgba(31,26,23,.5)}
+.poster::before{content:"";position:absolute;inset:5mm;border:1px solid rgba(36,31,28,.22);pointer-events:none}
+.poster.a4{width:210mm;min-height:297mm;padding:22mm 18mm 16mm}
+.p-brand{font:500 34px/1 var(--serif);letter-spacing:.01em}
+.p-brand small{display:block;font:400 10px/1.4 var(--sans);letter-spacing:.24em;color:var(--muted);margin-top:8px}
+.p-rule{width:36px;height:1px;background:var(--ink);margin:7mm auto 6mm}
+.p-h{font:500 40px/1.02 var(--serif);max-width:11em}
+.p-h em{font-style:italic;color:var(--accent)}
+.p-sub{font-size:14px;color:var(--muted);margin-top:4mm}
+.p-qr{margin:7mm 0 5mm;padding:5mm;background:#fff;border:1px solid rgba(36,31,28,.14);position:relative}
+.p-qr .qr{display:block;width:62mm;height:62mm}
+.a4 .p-qr .qr{width:92mm;height:92mm}
+.a4 .p-h{font-size:58px}.a4 .p-brand{font-size:46px}.a4 .p-sub{font-size:18px}
+.p-scan{font-weight:600;font-size:15px;letter-spacing:.01em}
+.p-deal{display:flex;align-items:center;gap:12px;margin-top:3mm;font-size:14px}
+.p-deal b{font:600 34px/1 var(--serif);color:var(--accent)}
+.p-steps{list-style:none;padding:0;margin:7mm 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;width:100%;border-top:1px solid rgba(36,31,28,.16);padding-top:6mm;counter-reset:s}
+.p-steps li{counter-increment:s;font-size:12px;line-height:1.4;color:var(--ink)}
+.a4 .p-steps li{font-size:15px}
+.p-steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;margin:0 auto 6px;border:1px solid var(--ink);border-radius:50%;font:500 16px/1 var(--serif)}
+.p-foot{margin-top:auto;padding-top:6mm;font-size:11px;color:var(--muted)}
+@page{size:A5;margin:0}
+@media print{
+  body{background:#fff}
+  .tools-print{display:none}
+  .poster{margin:0;box-shadow:none;width:148mm;height:210mm;min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:avoid}
+  .poster.a4{width:210mm;height:297mm}
+}
+</style>
+<style id="pagesize"></style>
+</head>
+<body>
+<div class="tools-print">
+  <span>Para imprimir y poner en el mostrador.</span>
+  <span><label for="size">Tamaño </label><select id="size"><option value="a5">A5</option><option value="a4">A4</option></select>
+  <button class="btn btn--sm" type="button" onclick="print()">Imprimir</button></span>
+</div>
+<article class="poster" id="poster">
+  <p class="p-brand">Isla Studio<small>TARJETA DE FIDELIDAD</small></p>
+  <span class="p-rule"></span>
+  <h1 class="p-h">Escanea aquí y <em>suma tu visita</em></h1>
+  <p class="p-sub">5 visitas = 50% OFF en tu próxima cita</p>
+  <div class="p-qr"><svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 37 37" shape-rendering="crispEdges" role="img" aria-label="Código QR: https://islaestudioperu.com/tarjeta/?sello=1"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path fill="#1f1a17" d="M0 0h7v1h-7zM9 0h1v1h-1zM11 0h4v1h-4zM16 0h2v1h-2zM19 0h2v1h-2zM22 0h2v1h-2zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM14 1h2v1h-2zM18 1h1v1h-1zM21 1h4v1h-4zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h4v1h-4zM15 2h1v1h-1zM17 2h1v1h-1zM19 2h2v1h-2zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM12 3h1v1h-1zM14 3h3v1h-3zM22 3h1v1h-1zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM15 4h3v1h-3zM20 4h1v1h-1zM22 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM13 5h2v1h-2zM17 5h1v1h-1zM19 5h4v1h-4zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h1v1h-1zM11 7h2v1h-2zM16 7h2v1h-2zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM1 8h3v1h-3zM5 8h2v1h-2zM9 8h2v1h-2zM14 8h1v1h-1zM16 8h4v1h-4zM21 8h1v1h-1zM23 8h1v1h-1zM30 8h2v1h-2zM2 9h3v1h-3zM7 9h1v1h-1zM11 9h2v1h-2zM14 9h1v1h-1zM16 9h1v1h-1zM19 9h5v1h-5zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h2v1h-2zM12 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM20 10h2v1h-2zM23 10h2v1h-2zM26 10h4v1h-4zM31 10h2v1h-2zM2 11h1v1h-1zM4 11h1v1h-1zM11 11h3v1h-3zM16 11h1v1h-1zM18 11h2v1h-2zM25 11h3v1h-3zM29 11h1v1h-1zM32 11h1v1h-1zM1 12h2v1h-2zM4 12h5v1h-5zM12 12h1v1h-1zM14 12h2v1h-2zM18 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM24 12h2v1h-2zM28 12h2v1h-2zM3 13h3v1h-3zM7 13h2v1h-2zM13 13h1v1h-1zM18 13h3v1h-3zM27 13h1v1h-1zM30 13h2v1h-2zM1 14h1v1h-1zM4 14h1v1h-1zM6 14h5v1h-5zM13 14h3v1h-3zM18 14h3v1h-3zM24 14h1v1h-1zM26 14h5v1h-5zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h2v1h-2zM10 15h2v1h-2zM14 15h1v1h-1zM17 15h1v1h-1zM20 15h2v1h-2zM24 15h4v1h-4zM29 15h2v1h-2zM2 16h3v1h-3zM6 16h2v1h-2zM9 16h1v1h-1zM11 16h2v1h-2zM18 16h2v1h-2zM21 16h3v1h-3zM25 16h2v1h-2zM28 16h3v1h-3zM0 17h3v1h-3zM10 17h2v1h-2zM14 17h1v1h-1zM17 17h2v1h-2zM20 17h1v1h-1zM23 17h4v1h-4zM28 17h2v1h-2zM31 17h2v1h-2zM2 18h1v1h-1zM4 18h3v1h-3zM9 18h1v1h-1zM12 18h3v1h-3zM17 18h2v1h-2zM20 18h3v1h-3zM24 18h1v1h-1zM26 18h3v1h-3zM30 18h2v1h-2zM0 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM7 19h3v1h-3zM13 19h5v1h-5zM19 19h1v1h-1zM22 19h3v1h-3zM28 19h1v1h-1zM0 20h2v1h-2zM4 20h1v1h-1zM6 20h1v1h-1zM10 20h1v1h-1zM12 20h3v1h-3zM18 20h1v1h-1zM20 20h2v1h-2zM23 20h1v1h-1zM29 20h2v1h-2zM32 20h1v1h-1zM0 21h1v1h-1zM2 21h4v1h-4zM7 21h3v1h-3zM11 21h1v1h-1zM14 21h2v1h-2zM18 21h2v1h-2zM21 21h1v1h-1zM23 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM2 22h2v1h-2zM6 22h2v1h-2zM15 22h1v1h-1zM22 22h2v1h-2zM31 22h2v1h-2zM1 23h1v1h-1zM5 23h1v1h-1zM10 23h7v1h-7zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h2v1h-2zM31 23h1v1h-1zM0 24h1v1h-1zM3 24h4v1h-4zM8 24h1v1h-1zM11 24h4v1h-4zM17 24h1v1h-1zM19 24h1v1h-1zM22 24h1v1h-1zM24 24h5v1h-5zM31 24h2v1h-2zM8 25h1v1h-1zM10 25h1v1h-1zM17 25h3v1h-3zM21 25h1v1h-1zM23 25h2v1h-2zM28 25h2v1h-2zM0 26h7v1h-7zM9 26h1v1h-1zM11 26h2v1h-2zM15 26h1v1h-1zM19 26h2v1h-2zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h5v1h-5zM15 27h1v1h-1zM18 27h1v1h-1zM21 27h1v1h-1zM23 27h2v1h-2zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM9 28h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h11v1h-11zM30 28h3v1h-3zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h2v1h-2zM13 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM22 29h3v1h-3zM27 29h1v1h-1zM29 29h4v1h-4zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h2v1h-2zM12 30h1v1h-1zM15 30h1v1h-1zM18 30h1v1h-1zM21 30h2v1h-2zM24 30h4v1h-4zM29 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h1v1h-1zM12 31h4v1h-4zM18 31h1v1h-1zM24 31h5v1h-5zM32 31h1v1h-1zM0 32h7v1h-7zM10 32h3v1h-3zM16 32h1v1h-1zM21 32h1v1h-1zM23 32h1v1h-1zM28 32h3v1h-3z"/></svg></div>
+  <p class="p-scan">Abre la cámara de tu celular y apunta al código</p>
+  <div class="p-deal"><b>50%</b><span>de descuento al completar<br>tu 5.ª visita</span></div>
+  <ol class="p-steps">
+    <li>Escanea el QR con la cámara</li>
+    <li>Registra tu nombre y celular la primera vez</li>
+    <li>Suma un sello en cada cita. En la quinta, tu 50%</li>
+  </ol>
+  <p class="p-foot">Uñas · Masajes · Hidrofacial · Pedicure · islaestudioperu.com/tarjeta · WhatsApp 963 281 858</p>
+</article>
+<script>
+document.getElementById('size').addEventListener('change',function(e){var a4=e.target.value==='a4';document.getElementById('poster').classList.toggle('a4',a4);document.getElementById('pagesize').textContent=a4?'@page{size:A4;margin:0}':''});
+</script>
+</body>
+</html>

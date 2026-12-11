@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarjeta de fidelidad | Isla Studio</title>
+<meta name="description" content="Tu tarjeta de fidelidad de Isla Studio: suma una visita cada vez que vienes y en la quinta te ganas 50% de descuento en tu próxima compra.">
+<link rel="canonical" href="https://islaestudioperu.com/tarjeta/">
+<meta property="og:title" content="Tarjeta de fidelidad · Isla Studio">
+<meta property="og:description" content="5 visitas = 50% de descuento en tu próxima compra.">
+<meta property="og:image" content="https://islaestudioperu.com/img/manicure-gel-1200x630.jpg">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f1a17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Isla Studio">
+<link rel="preload" href="../fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tarjeta.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">Isla Studio</a>
+  <span class="top__tag">Tarjeta de fidelidad</span>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <p class="eyebrow">Uñas · Masajes · Hidrofacial · Pedicure</p>
+    <h1 id="title">Tu quinta visita tiene premio</h1>
+    <p id="subtitle">Cada vez que vienes al estudio sumas un sello. Con cinco, tu siguiente compra va a mitad de precio.</p>
+  </div>
+
+  <section class="card" aria-label="Tu tarjeta">
+    <div class="card__top">
+      <div class="card__brand">Isla Studio<small>TARJETA DE FIDELIDAD</small></div>
+      <div class="card__no" id="cardNo">San Martín de Porres<br>Lima</div>
+    </div>
+    <div class="stamps" id="stamps" role="img" aria-label="0 de 5 visitas"></div>
+    <div>
+      <div class="card__bottom">
+        <span class="card__name" id="cardName">Tu nombre aquí</span>
+        <span class="card__count"><b id="count">0</b> de 5 visitas</span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="barFill" style="width:0"></i></div>
+    </div>
+  </section>
+
+  <div class="reward" id="rewardNote">
+    <b>50%</b>
+    <p>Al completar tu 5.ª visita obtienes 50% de descuento en tu próxima compra.<small>Vale para uñas, masajes, hidrofacial o pedicure.</small></p>
+  </div>
+
+  <!-- cupón -->
+  <section class="coupon" id="coupon" hidden aria-labelledby="coupon-h">
+    <p class="coupon__k">Completaste tus 5 visitas</p>
+    <p class="coupon__big" id="coupon-h">50<span>%</span></p>
+    <p class="coupon__sub">de descuento en tu próxima compra</p>
+    <hr class="perf">
+    <p class="coupon__k">Tu código</p>
+    <div class="code" id="cCode">ISLA50-XXXX</div>
+    <dl><dt>Clienta</dt><dd id="cName"></dd><dt>Celular</dt><dd id="cPhone"></dd><dt>Válido en</dt><dd>Uñas, masajes, hidrofacial, pedicure</dd></dl>
+    <a class="btn btn--block" id="cWa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.1.56 4.17 1.62 5.98L4 29l8.27-1.6a12.1 12.1 0 0 0 3.77.6C22.68 28 28 22.63 28 16.02 28 9.4 22.68 3 16.04 3Zm0 22.6c-1.2 0-2.4-.2-3.53-.6l-.5-.17-4.9.95.98-4.75-.2-.5a9.7 9.7 0 0 1-1.48-5.17c0-5.4 4.32-9.79 9.63-9.79 5.3 0 9.62 4.4 9.62 10.45 0 5.4-4.32 9.58-9.62 9.58Zm5.29-7.16c-.29-.15-1.71-.85-1.98-.95-.26-.1-.46-.15-.65.15-.19.29-.75.94-.92 1.13-.17.2-.34.22-.63.07-.29-.14-1.22-.45-2.32-1.43-.86-.77-1.44-1.71-1.6-2-.17-.29-.02-.45.12-.6.13-.13.3-.34.44-.5.15-.18.2-.3.29-.5.1-.19.05-.36-.02-.5-.07-.15-.65-1.57-.9-2.15-.23-.56-.47-.49-.65-.5h-.55c-.2 0-.5.08-.77.37-.26.29-1 .98-1 2.4 0 1.41 1.03 2.78 1.17 2.97.15.2 2.03 3.1 4.92 4.34.69.3 1.22.47 1.64.6.69.22 1.32.19 1.81.12.55-.08 1.71-.7 1.95-1.37.24-.68.24-1.26.17-1.38-.07-.12-.27-.2-.56-.34Z"/></svg>Separar mi cita con el 50%</a>
+    <p class="coupon__note">Muestra esta pantalla en el estudio. El descuento se aplica una vez y luego empiezas una tarjeta nueva.</p>
+  </section>
+
+  <div class="notice" id="msg" hidden role="status"></div>
+
+  <!-- registro -->
+  <section class="panel" id="vRegister" hidden aria-labelledby="reg-h">
+    <h2 id="reg-h">Activa tu tarjeta</h2>
+    <p id="regLead">Te toma un minuto. Con tu celular la recuperas en cualquier teléfono.</p>
+    <form id="fRegister" novalidate>
+      <div class="field"><label for="rName">Nombre completo</label><input id="rName" name="name" autocomplete="name" required maxlength="80"></div>
+      <div class="field"><label for="rPhone">Celular (WhatsApp)</label><input id="rPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="9XX XXX XXX" required maxlength="15"><span class="err" id="ePhone" hidden>Revisa tu número: debe tener 9 dígitos y empezar con 9.</span></div>
+      <div class="field"><label for="rEmail">Correo electrónico</label><input id="rEmail" name="email" type="email" autocomplete="email" required maxlength="120"><span class="err" id="eEmail" hidden>Revisa tu correo.</span></div>
+      <fieldset class="chips"><legend>Servicio de hoy</legend>
+        <label class="chip"><input type="radio" name="service" value="Uñas" checked><span>Uñas</span></label>
+        <label class="chip"><input type="radio" name="service" value="Masajes"><span>Masajes</span></label>
+        <label class="chip"><input type="radio" name="service" value="Hidrofacial"><span>Hidrofacial</span></label>
+        <label class="chip"><input type="radio" name="service" value="Pedicure"><span>Pedicure</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="optin" checked> <span>Acepto recibir promociones y recordatorios de Isla Studio por WhatsApp y correo.</span></label>
+      <button class="btn btn--block" type="submit" id="bRegister">Activar mi tarjeta</button>
+    </form>
+    <p class="alt">¿Ya tienes tarjeta? <button class="textlink" type="button" data-go="lookup">Ingresa tu celular</button></p>
+  </section>
+
+  <!-- buscar -->
+  <section class="panel" id="vLookup" hidden aria-labelledby="lk-h">
+    <h2 id="lk-h">Recupera tu tarjeta</h2>
+    <p>Escribe el celular con el que te registraste.</p>
+    <form id="fLookup" novalidate>
+      <div class="field"><label for="lPhone">Celular (WhatsApp)</label><input id="lPhone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="9XX XXX XXX" required maxlength="15"><span class="err" id="eLookup" hidden></span></div>
+      <button class="btn btn--block" type="submit" id="bLookup">Ver mi tarjeta</button>
+    </form>
+    <p class="alt">¿Primera vez? <button class="textlink" type="button" data-go="register">Activa tu tarjeta</button></p>
+  </section>
+
+  <!-- tarjeta activa -->
+  <section class="panel" id="vCard" hidden aria-labelledby="h-h">
+    <h2 id="h-h">Tus visitas</h2>
+    <p id="nextTip">Escanea el QR del estudio en cada cita para sumar tu sello.</p>
+    <ul class="hist" id="hist"></ul>
+    <p class="alt"><button class="textlink" type="button" id="bSwitch">No soy yo · usar otro celular</button></p>
+  </section>
+
+  <section class="panel" aria-labelledby="how-h">
+    <h2 id="how-h">Cómo funciona</h2>
+    <p>Sin cartoncitos que se pierden: todo queda en tu celular.</p>
+    <ol class="steps">
+      <li><span><b>Escanea el QR</b> que está en el estudio cuando vengas a tu cita.</span></li>
+      <li><span><b>Suma un sello</b> por visita (uno por día). Lo ves al instante aquí.</span></li>
+      <li><span><b>En la 5.ª visita</b> se activa tu cupón de 50% para tu próxima compra.</span></li>
+    </ol>
+  </section>
+
+  <footer class="foot">
+    <span>Isla Studio · San Martín de Porres, Lima</span>
+    <a href="https://wa.me/51963281858" target="_blank" rel="noopener">WhatsApp 963 281 858</a>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg></i><span id="toastTxt"></span></div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
