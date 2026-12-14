@@ -2,7 +2,12 @@
 (function () {
   var S = window.IslaStore, C = window.ISLA_CONFIG, META = S.META;
   var $ = function (id) { return document.getElementById(id); };
-  var all = [], pend = [], seen = null, timer = null, pendSig = null;
+  var all = [], pend = [], seen = null, timer = null, pendSig = null, feats = {}, loadedOnce = false;
+  function promoOf(c) { return feats.promos ? !!c.promo : !!c.optin; }
+  function promoTag(c) {
+    if (!promoOf(c)) return ' <span class="tag" title="No aceptó promociones">sin promos</span>';
+    return feats.promos ? ' <span class="tag tag--gift" title="Aceptó recibir promociones' + (c.promoAt ? ' el ' + fmtDate(c.promoAt) : '') + '">promos ✓</span>' : '';
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmtPhone(p) { return String(p || "").replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3"); }
   function fmtDate(s) {
@@ -42,13 +47,15 @@
   document.querySelectorAll(".drawer").forEach(function (d) { d.addEventListener("click", function (e) { if (e.target === d) d.hidden = true; }); });
   addEventListener("keydown", function (e) { if (e.key === "Escape") document.querySelectorAll(".drawer").forEach(function (d) { d.hidden = true; }); });
 
+  window.IslaAdmin = { clients: function () { return all; }, features: function () { return feats; }, loaded: function () { return loadedOnce; }, toast: toast, esc: esc, fmtPhone: fmtPhone, fmtDate: fmtDate };
+
   function load(quiet) {
     return S.list().then(function (r) {
       if (!r.ok) {
         if (r.reason === "pin" || r.reason === "locked") { sessionStorage.removeItem("isla_admin_pin"); toast(pinMsg(r)); setTimeout(function () { location.reload(); }, 1200); }
         return;
       }
-      all = r.clients || []; pend = r.pending || [];
+      all = r.clients || []; pend = r.pending || []; feats = r.features || {}; loadedOnce = true;
       var ids = pend.map(function (x) { return x.id; });
       if (seen && ids.some(function (id) { return seen.indexOf(id) < 0; })) toast("Nueva visita por confirmar.");
       seen = ids; draw();
@@ -96,6 +103,7 @@
 
   function draw() {
     drawPending();
+    if (window.IslaAdmin && window.IslaAdmin.onData) window.IslaAdmin.onData();
     var q = $("q").value.trim().toLowerCase(), f = $("filter").value, mNow = S.limaMonth();
     var nBd = all.filter(function (c) { return S.bdayMonth(c.birthday) === mNow; }).length;
     $("optBday").textContent = "Cumpleaños este mes (" + nBd + ")";
@@ -109,7 +117,7 @@
     var list = all.filter(function (c) {
       if (f === "gift" && !c.rewardAvailable) return false;
       if (f === "prog" && c.rewardAvailable) return false;
-      if (f === "optin" && !c.optin) return false;
+      if (f === "optin" && !promoOf(c)) return false;
       if (f === "bday" && S.bdayMonth(c.birthday) !== mNow) return false;
       return !q || [c.name, c.phone, c.email].join(" ").toLowerCase().indexOf(q.replace(/\s/g, "")) > -1 || String(c.name).toLowerCase().indexOf(q) > -1;
     }).sort(function (a, b) { return (b.rewardAvailable - a.rewardAvailable) || String(b.lastVisit || b.createdAt).localeCompare(String(a.lastVisit || a.createdAt)); });
@@ -120,7 +128,7 @@
       return "<tr" + (bdNow ? ' class="bd-now"' : "") + ">" +
         '<td class="nm">' + esc(c.name) + "</td>" +
         '<td><a href="https://wa.me/51' + esc(c.phone) + '" target="_blank" rel="noopener" title="Escribir por WhatsApp">' + fmtPhone(c.phone) + "</a></td>" +
-        "<td>" + (c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "—") + (c.optin ? "" : ' <span class="tag" title="No acepta promociones">sin promos</span>') + "</td>" +
+        "<td>" + (c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "—") + promoTag(c) + "</td>" +
         "<td style=\"white-space:nowrap\">" + (c.birthday ? esc(S.bdayShort(c.birthday)) + (bdNow ? ' <span class="tag tag--bd">Este mes</span>' : "") : '<span style="color:var(--espresso-2)">—</span>') + "</td>" +
         '<td style="white-space:nowrap"><span class="dots">' + dots + "</span>" + c.visits + "/" + META + "</td>" +
         "<td>" + fmtDate(c.lastVisit) + (c.lastService ? '<br><span style="color:var(--muted);font-size:12px">' + esc(c.lastService) + "</span>" : "") + "</td>" +
@@ -130,6 +138,7 @@
         '<button class="btn btn--sm" data-a="plus" data-p="' + esc(c.phone) + '"' + (c.rewardAvailable ? " disabled title=\"Canjea el premio primero\"" : "") + ">+1 visita</button>" +
         '<button class="btn btn--sm btn--ghost" data-a="minus" data-p="' + esc(c.phone) + '"' + (c.visits ? "" : " disabled") + ' aria-label="Quitar una visita">−1</button>' +
         (c.rewardAvailable ? '<button class="btn btn--sm" style="background:var(--accent);border-color:var(--accent)" data-a="redeem" data-p="' + esc(c.phone) + '">Canjear 50%</button>' : "") +
+        (feats.promos ? '<button class="btn btn--sm btn--ghost" data-a="consent" data-p="' + esc(c.phone) + '" title="' + (c.promo ? "Dejar de enviarle promociones" : "Marcar que aceptó recibir promociones") + '">' + (c.promo ? "Quitar promos" : "Acepta promos") + "</button>" : "") +
         "</div></td></tr>";
     }).join("");
   }
@@ -142,12 +151,13 @@
     var p = b.dataset.p, a = b.dataset.a, c = all.find(function (x) { return x.phone === p; });
     if (a === "redeem" && !confirm("¿Canjear el 50% de " + c.name + " (código " + c.rewardCode + ")? Su tarjeta vuelve a 0/" + META + ".")) return;
     if (a === "minus" && !confirm("¿Quitar una visita a " + c.name + "?")) return;
+    if (a === "consent" && !confirm(c.promo ? "¿Dejar de enviarle promociones a " + c.name + "?" : "¿Confirmas que " + c.name + " aceptó recibir promociones por WhatsApp y correo? Se guarda la fecha de hoy.")) return;
     b.disabled = true;
-    var job = a === "plus" ? S.adjust(p, 1) : a === "minus" ? S.adjust(p, -1) : S.redeem(p);
+    var job = a === "plus" ? S.adjust(p, 1) : a === "minus" ? S.adjust(p, -1) : a === "consent" ? S.consent(p, !c.promo) : S.redeem(p);
     job.then(function (r) {
       if (!r.ok) { toast("No se pudo guardar."); b.disabled = false; return; }
       replace(r.client);
-      toast(a === "plus" ? (r.client.rewardAvailable ? c.name + " completó su tarjeta: 50% disponible." : "Visita sumada a " + c.name + ".") : a === "minus" ? "Visita quitada." : "Premio canjeado. Tarjeta nueva para " + c.name + ".");
+      toast(a === "consent" ? (r.client.promo || r.client.optin && !feats.promos ? c.name + " ahora recibe promociones." : c.name + " ya no recibe promociones.") : a === "plus" ? (r.client.rewardAvailable ? c.name + " completó su tarjeta: 50% disponible." : "Visita sumada a " + c.name + ".") : a === "minus" ? "Visita quitada." : "Premio canjeado. Tarjeta nueva para " + c.name + ".");
     }).catch(function () { toast("No se pudo conectar."); b.disabled = false; });
   });
 
@@ -157,7 +167,7 @@
     if (!f.name.value.trim()) { f.name.focus(); return; }
     if (!S.validPhone(p)) { $("nErr").hidden = false; return; } $("nErr").hidden = true;
     var bd = S.readBday($("nBd"), $("nBm")); $("nBdErr").hidden = !bd.error; if (bd.error) return;
-    S.register({ name: f.name.value, phone: p, email: f.email.value, service: f.service.value, optin: f.optin.checked, stamp: f.stamp.checked, birthday: bd.value, source: "admin" }).then(function (r) {
+    S.register({ name: f.name.value, phone: p, email: f.email.value, service: f.service.value, optin: f.promos.checked, promos: f.promos.checked, stamp: f.stamp.checked, birthday: bd.value, source: "admin" }).then(function (r) {
       if (!r.ok) { toast("No se pudo guardar."); return; }
       replace(r.client); f.reset(); $("dNew").hidden = true; toast(r.isNew ? "Clienta registrada." : "Datos actualizados.");
     }).catch(function () { toast("No se pudo conectar."); });
@@ -167,7 +177,7 @@
     var head = ["Nombre", "Teléfono", "WhatsApp", "Correo", "Cumpleaños", "Acepta promociones", "Visitas", "Estado", "Código premio", "Canjes", "Última visita", "Último servicio", "Fecha registro"];
     var q = function (v) { v = String(v == null ? "" : v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [head.join(",")].concat(all.map(function (c) {
-      return [c.name, "+51 " + fmtPhone(c.phone), "https://wa.me/51" + c.phone, c.email, c.birthday || "", c.optin ? "Sí" : "No", c.visits + "/" + META, c.rewardAvailable ? "50% disponible" : "En progreso", c.rewardCode || "", c.redemptions || 0, c.lastVisit || "", c.lastService || "", c.createdAt || ""].map(q).join(",");
+      return [c.name, "+51 " + fmtPhone(c.phone), "https://wa.me/51" + c.phone, c.email, c.birthday || "", promoOf(c) ? "Sí" : "No", c.visits + "/" + META, c.rewardAvailable ? "50% disponible" : "En progreso", c.rewardCode || "", c.redemptions || 0, c.lastVisit || "", c.lastService || "", c.createdAt || ""].map(q).join(",");
     }));
     var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "isla-studio-clientas-" + S.limaDate() + ".csv";

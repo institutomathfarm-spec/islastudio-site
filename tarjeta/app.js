@@ -81,12 +81,14 @@
   function renderBday(c) {
     var box = $("bdBox"), txt = $("bdText"), f = $("fBday");
     box.hidden = false; box.classList.remove("bd--now"); $("eBd2").hidden = true;
-    if (c.birthday) {
+    // El servidor ya no entrega la fecha (solo hasBirthday / birthdayNow); el modo local y el backend antiguo aún la traen.
+    var has = c.hasBirthday != null ? !!c.hasBirthday : !!c.birthday;
+    if (has) {
       f.hidden = true;
-      var now = S.bdayMonth(c.birthday) === S.limaMonth();
+      var now = c.birthdayNow != null ? !!c.birthdayNow : S.bdayMonth(c.birthday) === S.limaMonth();
       box.classList.toggle("bd--now", now);
-      txt.innerHTML = now ? "<b>Este mes es tu cumpleaños (" + esc(S.bdayText(c.birthday)) + ").</b> Pide tu descuento de cumpleaños en tu próxima cita."
-        : "<b>Tu cumpleaños: " + esc(S.bdayText(c.birthday)) + ".</b> En el mes de tu cumpleaños tienes un descuento en Isla Studio.";
+      txt.innerHTML = now ? "<b>Este mes es tu cumpleaños.</b> Pide tu descuento de cumpleaños en tu próxima cita."
+        : "<b>Ya registraste tu cumpleaños.</b> En el mes de tu cumpleaños tienes un descuento en Isla Studio.";
     } else {
       txt.innerHTML = "<b>Registra tu fecha de nacimiento</b> y recibe un descuento en el mes de tu cumpleaños.";
       f.hidden = false;
@@ -197,7 +199,7 @@
     if (!ok) return;
     var b = $("bRegister"); b.disabled = true; b.textContent = "Activando…";
     // El registro es un paso aparte: nunca suma sello. Si viene del QR, además deja la visita de hoy PENDIENTE.
-    S.register({ name: f.name.value, phone: phone, email: email, optin: f.optin.checked, service: f.service.value, birthday: bd.value }).then(function (r) {
+    S.register({ name: f.name.value, phone: phone, email: email, optin: f.promos.checked, promos: f.promos.checked, service: f.service.value, birthday: bd.value }).then(function (r) {
       if (!r.ok) { $("ePhone").hidden = false; return; }
       localStorage.setItem(MY, r.client.phone);
       scrollTo({ top: 0, behavior: "smooth" });
@@ -208,7 +210,8 @@
         return requestVisit(f.service.value).then(function () { if (current && current.request && current.request.status === "pending") toast("¡Tarjeta activa! Tu visita queda por confirmar en recepción."); });
       }
       toast(r.isNew ? "¡Listo! Tu tarjeta está activa." : "Encontramos tu tarjeta.");
-      msg(r.isNew ? "Tu tarjeta está activa. En tu próxima cita escanea el QR de recepción y recepción confirmará tu primer sello." : "", true);
+      msg(r.isNew ? "Tu tarjeta está activa. En tu próxima cita escanea el QR de recepción y recepción confirmará tu primer sello." :
+        (f.promos.checked ? "Encontramos tu tarjeta. Para activar las promociones, pídele a recepción que lo marque." : ""), true);
     }).catch(fail).finally(function () { b.disabled = false; b.textContent = "Activar mi tarjeta"; });
   });
 
@@ -240,7 +243,7 @@
     $("eBd2").hidden = true;
     var b = $("bBday"); b.disabled = true;
     S.register({ phone: current.phone, birthday: bd.value }).then(function (r) {
-      if (r.ok && r.client && r.client.birthday) { render(r.client); toast("Listo, guardamos tu cumpleaños."); }
+      if (r.ok && r.client && (r.client.hasBirthday || r.client.birthday)) { render(r.client); toast("Listo, guardamos tu cumpleaños."); }
       else msg("Todavía no pudimos guardar tu cumpleaños. Inténtalo de nuevo más tarde.");
     }).catch(fail).finally(function () { b.disabled = false; });
   });

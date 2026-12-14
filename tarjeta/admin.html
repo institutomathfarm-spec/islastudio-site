@@ -40,7 +40,7 @@
         <p class="kicker">Tarjeta de fidelidad · 5 visitas = 50%</p>
         <h1>Registro de <em>clientas</em></h1>
       </div>
-      <button class="status" id="status" type="button" aria-haspopup="dialog"><i></i><span id="statusTxt">Modo local</span></button>
+      <div class="admin__tools"><button class="btn btn--ghost btn--sm" id="bGoPromo" type="button">Promociones</button><button class="status" id="status" type="button" aria-haspopup="dialog"><i></i><span id="statusTxt">Modo local</span></button></div>
     </div>
 
     <section class="pending" id="pending" aria-labelledby="pend-h">
@@ -50,6 +50,52 @@
       </div>
       <ul class="pending__list" id="pendList" aria-live="polite"></ul>
       <p class="pending__empty" id="pendEmpty">No hay visitas por confirmar. Cuando una clienta escanee el QR en recepción, aparecerá aquí.</p>
+    </section>
+
+    <section class="promo" id="promo" aria-labelledby="promo-h" hidden>
+      <div class="promo__head">
+        <div><h2 id="promo-h">Promociones</h2><p class="promo__lead">Envía una promo a las clientas que aceptaron recibirla, por correo o por WhatsApp. <span id="promoSummary"></span></p></div>
+        <button class="btn btn--ghost" id="bPromoToggle" type="button" aria-expanded="false" aria-controls="promoBody">Abrir</button>
+      </div>
+      <div id="promoBody" hidden>
+        <p class="notice" id="promoOff" hidden></p>
+        <div id="promoMain">
+          <div class="promo__grid">
+            <form class="promo__form" id="fPromo" novalidate autocomplete="off">
+              <div class="field"><label for="pTitle">Título</label><input id="pTitle" maxlength="80" placeholder="Ej.: 20% en hidrofacial esta semana"></div>
+              <div class="field"><label for="pMsg">Mensaje</label><textarea id="pMsg" rows="6" maxlength="1000" placeholder="Hola {nombre}, esta semana tenemos…"></textarea>
+                <span class="hint">Se cambia por los datos de cada clienta: <span class="ins"><button type="button" data-ins="{nombre}">{nombre}</button><button type="button" data-ins="{sellos}">{sellos}</button><button type="button" data-ins="{faltan}">{faltan}</button></span> sellos que lleva y cuántos le faltan para el premio.</span></div>
+              <div class="row2">
+                <div class="field"><label for="pImg">Imagen <span class="opt">(opcional, enlace https)</span></label><input id="pImg" type="url" inputmode="url" placeholder="https://…"></div>
+                <div class="field"><label for="pValid">Válido hasta <span class="opt">(opcional)</span></label><input id="pValid" type="date"></div>
+              </div>
+              <div class="field"><label for="pSeg">¿A quiénes?</label><select id="pSeg"></select></div>
+            </form>
+            <aside class="promo__side" aria-label="Destinatarias y vista previa">
+              <div class="promo__count">
+                <p><b id="pcEmail">0</b> por correo<span id="pcNoMail"></span></p>
+                <p><b id="pcWa">0</b> por WhatsApp</p>
+                <p class="promo__excl" id="pcExcl"></p>
+              </div>
+              <div class="promo__prev">
+                <p class="promo__who" id="pvWho"></p>
+                <p class="promo__subj"><span>Asunto del correo:</span> <b id="pvSubj"></b></p>
+                <img id="pvImg" alt="" hidden onerror="this.hidden=true">
+                <div class="promo__bubble" id="pvBody"></div>
+              </div>
+              <div class="promo__btns">
+                <button class="btn" id="bPromoMail" type="button" disabled>Enviar por correo</button>
+                <button class="btn btn--ghost" id="bPromoWa" type="button" disabled>Preparar envío por WhatsApp</button>
+                <p class="promo__hint" id="pHint" role="status"></p>
+              </div>
+            </aside>
+          </div>
+          <p class="notice" id="promoQueue" hidden></p>
+          <h3 class="promo__h3">Historial de promociones</h3>
+          <ul class="promo__hist" id="promoHist"></ul>
+          <p class="pending__empty" id="promoHistEmpty">Todavía no has enviado promociones.</p>
+        </div>
+      </div>
     </section>
 
     <section class="stats" aria-label="Resumen">
@@ -80,6 +126,44 @@
 </div>
 
 <!-- nueva clienta -->
+<!-- promociones: confirmar y enviar correo -->
+<div class="drawer drawer--center" id="dMail" hidden role="dialog" aria-modal="true" aria-labelledby="mail-h">
+  <div class="drawer__in">
+    <div id="mConfirm">
+      <h2 id="mail-h">Confirmar envío por correo</h2>
+      <p class="mail__what">Vas a enviar «<b id="mTitle"></b>» a <b id="mCount"></b> clientas.</p>
+      <p class="mail__who">Grupo: <span id="mWho"></span></p>
+      <p class="notice" id="mQuota"></p>
+      <p class="mail__warn">Solo reciben el correo las clientas que aceptaron promociones. Cada correo trae su enlace para darse de baja.</p>
+      <div class="mail__btns"><button class="btn btn--ghost" id="mCancel" type="button">Cancelar</button><button class="btn" id="mOk" type="button">Sí, enviar</button></div>
+    </div>
+    <div id="mProgress" hidden>
+      <h2>Enviando…</h2>
+      <div class="pbar" aria-hidden="true"><i id="mBar" style="width:0"></i></div>
+      <p id="mProgTxt" role="status" aria-live="polite"></p>
+      <p class="mail__warn">No cierres esta ventana hasta que termine. Si la cierras, lo que falte queda en cola.</p>
+    </div>
+    <div id="mDone" hidden>
+      <h2>Resultado</h2>
+      <p id="mDoneTxt" role="status"></p>
+      <div class="mail__btns"><button class="btn" id="mClose" type="button">Listo</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- promociones: lista de WhatsApp -->
+<div class="drawer" id="dWa" hidden role="dialog" aria-modal="true" aria-labelledby="wa-h">
+  <div class="drawer__in">
+    <button class="btn btn--ghost btn--sm drawer__close" id="wClose" type="button">Cerrar</button>
+    <h2 id="wa-h">Envío por WhatsApp</h2>
+    <p class="wa__sub">«<span id="wTitle"></span>» · toca <b>Enviar</b> en cada fila: se abre WhatsApp con el mensaje listo y tú solo le das enviar.</p>
+    <div class="wa__prog"><b id="wProg"></b><div class="pbar" aria-hidden="true"><i id="wBar" style="width:0"></i></div></div>
+    <label class="check wa__only"><input type="checkbox" id="wOnly"> <span>Mostrar solo las pendientes</span></label>
+    <ul class="wa__list" id="wList"></ul>
+    <p class="wa__note">Puedes cerrar y seguir después desde el historial. Las filas con «Enviado ✓» no se vuelven a pedir.</p>
+  </div>
+</div>
+
 <div class="drawer" id="dNew" hidden role="dialog" aria-modal="true" aria-labelledby="new-h">
   <div class="drawer__in">
     <button class="btn btn--ghost btn--sm drawer__close" type="button" data-close>Cerrar</button>
@@ -94,7 +178,7 @@
         <span class="err" id="nBdErr" hidden>Esa fecha no existe.</span></fieldset>
       <div class="field"><label for="nService">Servicio</label><select id="nService" name="service"><option>Uñas</option><option>Masajes</option><option>Hidrofacial</option><option>Pedicure</option></select></div>
       <label class="check"><input type="checkbox" name="stamp" checked> <span>Sumar la visita de hoy</span></label>
-      <label class="check"><input type="checkbox" name="optin" checked> <span>Acepta recibir promociones y recordatorios</span></label>
+      <label class="check"><input type="checkbox" name="promos"> <span>Aceptó recibir promociones (lo dijo en recepción)</span></label>
       <button class="btn btn--block" type="submit">Guardar clienta</button>
     </form>
   </div>
@@ -121,6 +205,8 @@
 
 <script src="config.js"></script>
 <script src="store.js"></script>
+<script src="promos-lib.js"></script>
 <script src="admin.js"></script>
+<script src="promos.js"></script>
 </body>
 </html>

@@ -129,12 +129,14 @@
       if (!validPhone(p)) return Promise.resolve({ ok: false, reason: "phone" });
       var c = db[p], isNew = !c;
       if (!c) {
-        c = db[p] = { id: "IS-" + Date.now().toString(36).toUpperCase(), createdAt: limaStamp(), name: "", phone: p, email: "", optin: true, visits: 0, lastVisit: "", rewardAvailable: false, rewardCode: "", redemptions: 0, lastService: "", birthday: "", history: [] };
+        c = db[p] = { id: "IS-" + Date.now().toString(36).toUpperCase(), createdAt: limaStamp(), name: "", phone: p, email: "", optin: true, visits: 0, lastVisit: "", rewardAvailable: false, rewardCode: "", redemptions: 0, lastService: "", birthday: "", promo: false, promoAt: "", history: [] };
         log(c, d.source === "admin" ? "Alta manual (estudio)" : "Registro", d.service);
+        if (d.promos === true) { c.promo = true; c.promoAt = limaDate(); log(c, "Promos: acepta (" + (d.source === "admin" ? "recepción" : "registro") + ")", ""); }
       }
       c.name = String(d.name || c.name).trim(); c.email = String(d.email || c.email).trim(); c.optin = d.optin !== false;
       if (d.service) c.lastService = d.service;
       var bd = normBday(d.birthday); if (bd) c.birthday = bd;
+      if (!isNew && d.source === "admin" && d.promos !== undefined && (d.promos === true) !== !!c.promo) { c.promo = d.promos === true; c.promoAt = c.promo ? limaDate() : ""; log(c, "Promos: " + (c.promo ? "acepta" : "baja") + " (recepción)", ""); }
       var st = null;
       if (d.stamp && d.source === "admin") st = applyStamp(c, d.service, "admin");   // solo el panel suma directo
       save(db);
@@ -154,6 +156,14 @@
       }
       save(db); return Promise.resolve({ ok: true, client: withReq(c), stamp: st });
     },
+    consent: function (phone, value) {
+      var db = load(), c = db[normPhone(phone)];
+      if (!c) return Promise.resolve({ ok: false, reason: "notfound" });
+      if (!!value !== !!c.promo) { c.promo = !!value; c.promoAt = value ? limaDate() : ""; log(c, "Promos: " + (value ? "acepta" : "baja") + " (recepción)", ""); save(db); }
+      return Promise.resolve({ ok: true, client: withReq(c) });
+    },
+    /* Las promociones masivas necesitan el Google Sheet conectado */
+    promoList: function () { return Promise.resolve({ ok: false, reason: "local" }); },
     redeem: function (phone) {
       var db = load(), c = db[normPhone(phone)];
       if (!c || !c.rewardAvailable) return Promise.resolve({ ok: false, reason: "noreward" });
@@ -187,7 +197,15 @@
     reject: function (id) { return apiPost({ action: "reject", pin: pin(), id: id }); },
     register: function (d) { var b = Object.assign({ action: "register" }, d, { phone: normPhone(d.phone) }); if (d.source === "admin") b.pin = pin(); return apiPost(b); },
     adjust: function (phone, delta) { return apiPost({ action: "adjust", pin: pin(), phone: normPhone(phone), delta: delta }); },
-    redeem: function (phone) { return apiPost({ action: "redeem", pin: pin(), phone: normPhone(phone) }); }
+    redeem: function (phone) { return apiPost({ action: "redeem", pin: pin(), phone: normPhone(phone) }); },
+    consent: function (phone, value) { return apiPost({ action: "consent", pin: pin(), phone: normPhone(phone), value: !!value }); },
+    // Promociones (necesitan el Code.gs v5; con el anterior responden reason "phone" o "action")
+    promoList: function () { return apiPost({ action: "promo_list", pin: pin() }); },
+    promoWaCreate: function (p) { return apiPost(Object.assign({ action: "promo_wa_create", pin: pin() }, p)); },
+    promoEmailSend: function (p, expect) { return apiPost(Object.assign({ action: "promo_email_send", pin: pin(), confirm: true, expect: expect }, p)); },
+    promoEmailContinue: function (id) { return apiPost({ action: "promo_email_continue", pin: pin(), id: id || "" }); },
+    promoDetail: function (id) { return apiPost({ action: "promo_detail", pin: pin(), id: id }); },
+    promoMark: function (id, phone) { return apiPost({ action: "promo_mark", pin: pin(), id: id, phone: normPhone(phone) }); }
   };
 
   window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, normBday: normBday, bdayMonth: bdayMonth, bdayText: bdayText, bdayShort: bdayShort, fillBday: fillBday, readBday: readBday, limaMonth: limaMonth, META: META, LOCAL_PIN: remote ? "" : LOCAL_PIN }, remote ? cloud : local);
