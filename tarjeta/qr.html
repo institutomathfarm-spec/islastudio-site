@@ -3,70 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR para el mostrador · Tarjeta de fidelidad | Isla Studio</title>
+<title>Cartel de premios · Tarjeta de fidelidad | Isla Studio</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/cormorant-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="tarjeta.css">
 <style>
-body{background:#d9cfc4}
-.tools-print{max-width:148mm;margin:20px auto 0;display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);padding:0 8px}
-.tools-print select{min-height:40px;border:1px solid rgba(36,31,28,.28);background:#fffdfa;font:400 14px var(--sans);padding:0 8px}
-.poster{width:148mm;min-height:210mm;margin:16px auto 40px;background:var(--bg);color:var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14mm 12mm 11mm;box-shadow:0 30px 60px -30px rgba(31,26,23,.5)}
-.poster::before{content:"";position:absolute;inset:5mm;border:1px solid rgba(36,31,28,.22);pointer-events:none}
-.poster.a4{width:210mm;min-height:297mm;padding:22mm 18mm 16mm}
-.p-brand{font:500 34px/1 var(--serif);letter-spacing:.01em}
-.p-brand small{display:block;font:400 10px/1.4 var(--sans);letter-spacing:.24em;color:var(--muted);margin-top:8px}
-.p-rule{width:36px;height:1px;background:var(--ink);margin:7mm auto 6mm}
-.p-h{font:500 40px/1.02 var(--serif);max-width:11em}
-.p-h em{font-style:italic;color:var(--accent)}
-.p-sub{font-size:14px;color:var(--muted);margin-top:4mm}
-.p-qr{margin:7mm 0 5mm;padding:5mm;background:#fff;border:1px solid rgba(36,31,28,.14);position:relative}
-.p-qr .qr{display:block;width:62mm;height:62mm}
-.a4 .p-qr .qr{width:92mm;height:92mm}
-.a4 .p-h{font-size:58px}.a4 .p-brand{font-size:46px}.a4 .p-sub{font-size:18px}
-.p-scan{font-weight:600;font-size:15px;letter-spacing:.01em}
-.p-deal{display:flex;align-items:center;gap:12px;margin-top:3mm;font-size:14px}
-.p-deal b{font:600 34px/1 var(--serif);color:var(--accent)}
-.p-steps{list-style:none;padding:0;margin:7mm 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;width:100%;border-top:1px solid rgba(36,31,28,.16);padding-top:6mm;counter-reset:s}
-.p-steps li{counter-increment:s;font-size:12px;line-height:1.4;color:var(--ink)}
-.a4 .p-steps li{font-size:15px}
-.p-steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;margin:0 auto 6px;border:1px solid var(--ink);border-radius:50%;font:500 16px/1 var(--serif)}
-.p-foot{margin-top:auto;padding-top:6mm;font-size:11px;color:var(--muted)}
-@page{size:A5;margin:0}
+/* Paleta sacada del logo real de Isla Studio */
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:block;src:url(../fonts/cormorant.woff2) format('woff2')}
+@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:400 600;font-display:block;src:url(../fonts/cormorant-italic.woff2) format('woff2')}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400 600;font-display:block;src:url(../fonts/manrope.woff2) format('woff2')}
+:root{
+  --cream:#f7efe3;      /* marfil del logo */
+  --paper:#fffdf8;      /* blanco cálido */
+  --gold:#d6a23d;       /* dorado medio del logo */
+  --gold-deep:#9a7126;  /* sombra del dorado */
+  --gold-dark:#8a6420;  /* dorado para texto pequeño */
+  --gold-light:#e8d070; /* brillo */
+  --gold-shine:#fdf5c5; /* reflejo */
+  --espresso:#2f2318;   /* texto */
+  --espresso-2:#5e4c3b; /* texto secundario */
+  --foil:linear-gradient(135deg,#9a7126 0%,#d6a23d 22%,#e8d070 38%,#fdf5c5 48%,#d6a23d 62%,#a88028 82%,#d8b848 100%);
+  --serif:"Cormorant Garamond",Georgia,serif;--sans:"Manrope","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e6dccb;font-family:var(--sans);color:var(--espresso);-webkit-font-smoothing:antialiased}
+.bar{max-width:210mm;margin:18px auto 0;padding:0 10px;display:flex;gap:12px;justify-content:space-between;align-items:center;font-size:14px;color:var(--espresso-2)}
+.bar select,.bar button{min-height:40px;border:1px solid var(--gold-deep);background:var(--paper);font:500 14px var(--sans);padding:0 12px;color:var(--espresso)}
+.bar button{background:var(--espresso);color:var(--cream);cursor:pointer}
+
+.poster{position:relative;width:210mm;height:297mm;margin:16px auto 40px;overflow:hidden;
+  background:
+    radial-gradient(120% 60% at 50% 0%,#fffaf1 0%,rgba(255,250,241,0) 55%),
+    radial-gradient(90% 50% at 50% 100%,#f1e3cc 0%,rgba(241,227,204,0) 60%),
+    var(--cream);
+  box-shadow:0 30px 60px -30px rgba(47,35,24,.45);
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:11mm 16mm 10mm}
+.frame{position:absolute;inset:6mm;border:.45mm solid transparent;border-image:var(--foil) 1;pointer-events:none}
+.frame::after{content:"";position:absolute;inset:1.8mm;border:.18mm solid rgba(154,113,38,.55)}
+.sp{position:absolute;color:var(--gold);z-index:1}
+.sp.b{color:var(--gold-light)}
+
+.logo{width:44mm;height:auto;display:block;position:relative;z-index:2}
+.kicker{display:flex;align-items:center;gap:4mm;margin-top:3mm;font:600 3.4mm/1 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--gold-dark)}
+.kicker::before,.kicker::after{content:"";width:16mm;height:.25mm;background:linear-gradient(90deg,rgba(154,113,38,0),#c89030)}
+.kicker::after{background:linear-gradient(90deg,#c89030,rgba(154,113,38,0))}
+h1{margin:2.2mm 0 0;font:500 15mm/.98 var(--serif);letter-spacing:-.005em;color:var(--espresso)}
+h1 sup,.steps sup{font-size:.42em;vertical-align:super;line-height:0;font-weight:500}
+h1 em{display:block;font-style:italic;font-weight:500;font-size:16.5mm;
+  background:linear-gradient(100deg,#8a6420 0%,#b88a2c 20%,#d6a23d 40%,#a88028 55%,#e0c068 72%,#9a7126 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .1em .08em}
+
+.stamps{display:flex;gap:6mm;margin-top:4.5mm;align-items:center}
+.st{width:18mm;height:18mm;border-radius:50%;display:grid;place-items:center;position:relative;font:500 7.5mm/1 var(--serif)}
+.st.on{background:var(--foil);color:#3a2810;box-shadow:0 0 0 1.1mm var(--cream),0 0 0 1.35mm rgba(154,113,38,.75),0 2mm 4mm -2mm rgba(122,88,24,.45)}
+.st.on svg{width:9mm;height:9mm}
+.st.gift{border:.45mm dashed var(--gold-deep);color:var(--gold-dark);background:rgba(255,253,248,.6)}
+.st.gift b{font:600 6.6mm/1 var(--serif)}
+.st.gift b small{font-size:3.6mm;vertical-align:top}
+.st .tag{position:absolute;bottom:-4.6mm;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 2.5mm/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dark)}
+.st .n{position:absolute;top:-1.5mm;right:-1.5mm;width:5.2mm;height:5.2mm;border-radius:50%;background:var(--espresso);color:var(--gold-light);font:600 3mm/5.2mm var(--sans)}
+
+.deal{margin:8mm 0 0;font:500 7mm/1.1 var(--serif);color:var(--espresso)}
+.deal b{font-weight:600;color:var(--gold-dark)}
+.serv{margin:2.2mm 0 0;font:500 3.3mm/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--espresso-2)}
+
+.qrwrap{position:relative;margin-top:5mm;padding:4mm;background:var(--paper);border:.35mm solid transparent;border-image:var(--foil) 1;box-shadow:0 6mm 12mm -8mm rgba(122,88,24,.45)}
+.qrwrap::before,.qrwrap::after{content:"";position:absolute;width:5mm;height:5mm;border:0 solid var(--gold-deep)}
+.qrwrap::before{top:-1.6mm;left:-1.6mm;border-top-width:.6mm;border-left-width:.6mm}
+.qrwrap::after{bottom:-1.6mm;right:-1.6mm;border-bottom-width:.6mm;border-right-width:.6mm}
+.qrwrap .c2{position:absolute;inset:0;pointer-events:none}
+.qrwrap .c2::before,.qrwrap .c2::after{content:"";position:absolute;width:5mm;height:5mm}
+.qrwrap .c2::before{top:-1.6mm;right:-1.6mm;border-top:.6mm solid var(--gold-deep);border-right:.6mm solid var(--gold-deep)}
+.qrwrap .c2::after{bottom:-1.6mm;left:-1.6mm;border-bottom:.6mm solid var(--gold-deep);border-left:.6mm solid var(--gold-deep)}
+.qr{display:block;width:58mm;height:58mm}
+.scan{margin:4mm 0 0;font:italic 500 7.6mm/1 var(--serif);
+  background:linear-gradient(100deg,#8a6420,#c9962e 35%,#9a7126 60%,#d6a23d);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.1em}
+.scan-sub{margin:1.6mm 0 0;font-size:3.2mm;color:var(--espresso-2)}
+
+.steps{list-style:none;margin:5mm 0 0;padding:4.5mm 0 0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;position:relative}
+.steps::before{content:"";position:absolute;top:0;left:8%;right:8%;height:.22mm;background:linear-gradient(90deg,rgba(154,113,38,0),#c89030 30%,#e8d070 50%,#c89030 70%,rgba(154,113,38,0))}
+.steps li{font-size:3.5mm;line-height:1.4;color:var(--espresso);counter-increment:s}
+.steps{counter-reset:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:8mm;height:8mm;margin:0 auto 2.2mm;border-radius:50%;background:var(--foil);color:#3a2810;font:600 4.4mm/1 var(--serif);box-shadow:0 0 0 .8mm var(--cream),0 0 0 1mm rgba(154,113,38,.6)}
+.foot{margin-top:auto;padding-top:3mm;font-size:3.1mm;letter-spacing:.06em;color:var(--espresso-2)}
+.foot b{font-weight:600;color:var(--gold-dark)}
+
+/* A5: misma composición, un poco más compacta */
+.poster.a5{width:148mm;height:210mm;padding:8mm 11mm 7mm}
+.a5 .frame{inset:4.2mm}.a5 .frame::after{inset:1.3mm}
+.a5 .logo{width:31mm}
+.a5 .kicker{margin-top:2.6mm;font-size:2.5mm}
+.a5 h1{font-size:11mm;margin-top:1.6mm}.a5 h1 em{font-size:12mm}
+.a5 .stamps{gap:4.2mm;margin-top:4mm}
+.a5 .st{width:13.4mm;height:13.4mm}.a5 .st.on svg{width:6.4mm;height:6.4mm}.a5 .st.gift b{font-size:4.7mm}.a5 .st .tag{font-size:1.9mm;bottom:-3.4mm}
+.a5 .deal{font-size:5.1mm;margin-top:5.8mm}.a5 .serv{font-size:2.4mm}
+.a5 .qrwrap{margin-top:4mm;padding:3.2mm}.a5 .qr{width:41mm;height:41mm}
+.a5 .scan{font-size:5.4mm;margin-top:3.2mm}.a5 .scan-sub{font-size:2.4mm}
+.a5 .steps{margin-top:3.6mm;padding-top:3.2mm;gap:4mm}.a5 .steps li{font-size:2.6mm}
+.a5 .steps li::before{width:5.8mm;height:5.8mm;font-size:3.2mm}
+.a5 .foot{font-size:2.3mm}
+
+@page{size:A4;margin:0}
 @media print{
   body{background:#fff}
-  .tools-print{display:none}
-  .poster{margin:0;box-shadow:none;width:148mm;height:210mm;min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:avoid}
-  .poster.a4{width:210mm;height:297mm}
+  .bar{display:none}
+  .poster{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media screen and (max-width:860px){
+  .stage{width:100vw;overflow:hidden}
+  .poster{transform-origin:top left;margin:12px 0 0}
 }
 </style>
 <style id="pagesize"></style>
 </head>
 <body>
-<div class="tools-print">
-  <span>Para imprimir y poner en el mostrador.</span>
-  <span><label for="size">Tamaño </label><select id="size"><option value="a5">A5</option><option value="a4">A4</option></select>
-  <button class="btn btn--sm" type="button" onclick="print()">Imprimir</button></span>
+<div class="bar">
+  <span>Cartel de premios para imprimir y poner en el estudio.</span>
+  <span><label for="size">Tamaño </label><select id="size"><option value="a4">A4</option><option value="a5">A5</option></select>
+  <button type="button" onclick="print()">Imprimir</button></span>
 </div>
+
+<div class="stage" id="stage">
 <article class="poster" id="poster">
-  <p class="p-brand">Isla Studio<small>TARJETA DE FIDELIDAD</small></p>
-  <span class="p-rule"></span>
-  <h1 class="p-h">Escanea aquí y <em>suma tu visita</em></h1>
-  <p class="p-sub">5 visitas = 50% OFF en tu próxima cita</p>
-  <div class="p-qr"><svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 37 37" shape-rendering="crispEdges" role="img" aria-label="Código QR: https://islaestudioperu.com/tarjeta/?sello=1"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path fill="#1f1a17" d="M0 0h7v1h-7zM9 0h1v1h-1zM11 0h4v1h-4zM16 0h2v1h-2zM19 0h2v1h-2zM22 0h2v1h-2zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM14 1h2v1h-2zM18 1h1v1h-1zM21 1h4v1h-4zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h4v1h-4zM15 2h1v1h-1zM17 2h1v1h-1zM19 2h2v1h-2zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM12 3h1v1h-1zM14 3h3v1h-3zM22 3h1v1h-1zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM15 4h3v1h-3zM20 4h1v1h-1zM22 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM13 5h2v1h-2zM17 5h1v1h-1zM19 5h4v1h-4zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h1v1h-1zM11 7h2v1h-2zM16 7h2v1h-2zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM1 8h3v1h-3zM5 8h2v1h-2zM9 8h2v1h-2zM14 8h1v1h-1zM16 8h4v1h-4zM21 8h1v1h-1zM23 8h1v1h-1zM30 8h2v1h-2zM2 9h3v1h-3zM7 9h1v1h-1zM11 9h2v1h-2zM14 9h1v1h-1zM16 9h1v1h-1zM19 9h5v1h-5zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h2v1h-2zM12 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM20 10h2v1h-2zM23 10h2v1h-2zM26 10h4v1h-4zM31 10h2v1h-2zM2 11h1v1h-1zM4 11h1v1h-1zM11 11h3v1h-3zM16 11h1v1h-1zM18 11h2v1h-2zM25 11h3v1h-3zM29 11h1v1h-1zM32 11h1v1h-1zM1 12h2v1h-2zM4 12h5v1h-5zM12 12h1v1h-1zM14 12h2v1h-2zM18 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM24 12h2v1h-2zM28 12h2v1h-2zM3 13h3v1h-3zM7 13h2v1h-2zM13 13h1v1h-1zM18 13h3v1h-3zM27 13h1v1h-1zM30 13h2v1h-2zM1 14h1v1h-1zM4 14h1v1h-1zM6 14h5v1h-5zM13 14h3v1h-3zM18 14h3v1h-3zM24 14h1v1h-1zM26 14h5v1h-5zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h2v1h-2zM10 15h2v1h-2zM14 15h1v1h-1zM17 15h1v1h-1zM20 15h2v1h-2zM24 15h4v1h-4zM29 15h2v1h-2zM2 16h3v1h-3zM6 16h2v1h-2zM9 16h1v1h-1zM11 16h2v1h-2zM18 16h2v1h-2zM21 16h3v1h-3zM25 16h2v1h-2zM28 16h3v1h-3zM0 17h3v1h-3zM10 17h2v1h-2zM14 17h1v1h-1zM17 17h2v1h-2zM20 17h1v1h-1zM23 17h4v1h-4zM28 17h2v1h-2zM31 17h2v1h-2zM2 18h1v1h-1zM4 18h3v1h-3zM9 18h1v1h-1zM12 18h3v1h-3zM17 18h2v1h-2zM20 18h3v1h-3zM24 18h1v1h-1zM26 18h3v1h-3zM30 18h2v1h-2zM0 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM7 19h3v1h-3zM13 19h5v1h-5zM19 19h1v1h-1zM22 19h3v1h-3zM28 19h1v1h-1zM0 20h2v1h-2zM4 20h1v1h-1zM6 20h1v1h-1zM10 20h1v1h-1zM12 20h3v1h-3zM18 20h1v1h-1zM20 20h2v1h-2zM23 20h1v1h-1zM29 20h2v1h-2zM32 20h1v1h-1zM0 21h1v1h-1zM2 21h4v1h-4zM7 21h3v1h-3zM11 21h1v1h-1zM14 21h2v1h-2zM18 21h2v1h-2zM21 21h1v1h-1zM23 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM2 22h2v1h-2zM6 22h2v1h-2zM15 22h1v1h-1zM22 22h2v1h-2zM31 22h2v1h-2zM1 23h1v1h-1zM5 23h1v1h-1zM10 23h7v1h-7zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h2v1h-2zM31 23h1v1h-1zM0 24h1v1h-1zM3 24h4v1h-4zM8 24h1v1h-1zM11 24h4v1h-4zM17 24h1v1h-1zM19 24h1v1h-1zM22 24h1v1h-1zM24 24h5v1h-5zM31 24h2v1h-2zM8 25h1v1h-1zM10 25h1v1h-1zM17 25h3v1h-3zM21 25h1v1h-1zM23 25h2v1h-2zM28 25h2v1h-2zM0 26h7v1h-7zM9 26h1v1h-1zM11 26h2v1h-2zM15 26h1v1h-1zM19 26h2v1h-2zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h5v1h-5zM15 27h1v1h-1zM18 27h1v1h-1zM21 27h1v1h-1zM23 27h2v1h-2zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM9 28h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h11v1h-11zM30 28h3v1h-3zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h2v1h-2zM13 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM22 29h3v1h-3zM27 29h1v1h-1zM29 29h4v1h-4zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h2v1h-2zM12 30h1v1h-1zM15 30h1v1h-1zM18 30h1v1h-1zM21 30h2v1h-2zM24 30h4v1h-4zM29 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h1v1h-1zM12 31h4v1h-4zM18 31h1v1h-1zM24 31h5v1h-5zM32 31h1v1h-1zM0 32h7v1h-7zM10 32h3v1h-3zM16 32h1v1h-1zM21 32h1v1h-1zM23 32h1v1h-1zM28 32h3v1h-3z"/></svg></div>
-  <p class="p-scan">Abre la cámara de tu celular y apunta al código</p>
-  <div class="p-deal"><b>50%</b><span>de descuento al completar<br>tu 5.ª visita</span></div>
-  <ol class="p-steps">
-    <li>Escanea el QR con la cámara</li>
-    <li>Registra tu nombre y celular la primera vez</li>
-    <li>Suma un sello en cada cita. En la quinta, tu 50%</li>
+  <div class="frame"></div>
+  <svg class="sp " style="top:12mm;left:20mm;width:4mm;height:4mm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.6 4.8 10.8 12 12-7.2 1.2-11.4 5.4-12 12-.6-6.6-4.8-10.8-12-12C7.2 10.8 11.4 6.6 12 0Z"/></svg>
+  <svg class="sp b" style="top:20mm;left:27mm;width:2.2mm;height:2.2mm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.6 4.8 10.8 12 12-7.2 1.2-11.4 5.4-12 12-.6-6.6-4.8-10.8-12-12C7.2 10.8 11.4 6.6 12 0Z"/></svg>
+  <svg class="sp b" style="top:13mm;right:22mm;width:3mm;height:3mm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.6 4.8 10.8 12 12-7.2 1.2-11.4 5.4-12 12-.6-6.6-4.8-10.8-12-12C7.2 10.8 11.4 6.6 12 0Z"/></svg>
+  <svg class="sp " style="top:19mm;right:29mm;width:1.8mm;height:1.8mm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.6 4.8 10.8 12 12-7.2 1.2-11.4 5.4-12 12-.6-6.6-4.8-10.8-12-12C7.2 10.8 11.4 6.6 12 0Z"/></svg>
+  <svg class="sp b" style="bottom:16mm;left:14mm;width:2.4mm;height:2.4mm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.6 4.8 10.8 12 12-7.2 1.2-11.4 5.4-12 12-.6-6.6-4.8-10.8-12-12C7.2 10.8 11.4 6.6 12 0Z"/></svg>
+  <svg class="sp " style="bottom:14mm;right:15mm;width:2.6mm;height:2.6mm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.6 4.8 10.8 12 12-7.2 1.2-11.4 5.4-12 12-.6-6.6-4.8-10.8-12-12C7.2 10.8 11.4 6.6 12 0Z"/></svg>
+
+  <picture>
+    <source type="image/webp" srcset="../img/brand/logo-isla-500.webp 500w, ../img/brand/logo-isla-900.webp 900w" sizes="190px">
+    <img class="logo" src="../img/brand/logo-isla-900.webp" alt="Isla Studio" width="869" height="900">
+  </picture>
+
+  <p class="kicker">Tarjeta de fidelidad</p>
+  <h1>Tu 5<sup>a</sup> visita<em>tiene premio</em></h1>
+
+  <div class="stamps" role="img" aria-label="Cinco sellos: cuatro visitas y la quinta con 50% de descuento">
+    <span class="st on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5" fill="none" stroke="#3a2810" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="st on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5" fill="none" stroke="#3a2810" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="st on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5" fill="none" stroke="#3a2810" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="st on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5" fill="none" stroke="#3a2810" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="st gift"><b>50<small>%</small></b><span class="n">5</span><span class="tag">Tu premio</span></span>
+  </div>
+
+  <p class="deal"><b>5 visitas</b> = <b>50% de descuento</b> en tu próxima cita</p>
+  <p class="serv">Uñas · Masajes · Hidrofacial · Pedicure</p>
+
+  <div class="qrwrap"><span class="c2"></span><svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" shape-rendering="crispEdges" role="img" aria-label="Código QR para registrarte: https://islaestudioperu.com/tarjeta/?sello=1"><rect width="45" height="45" fill="#fffdf8"/><path fill="#2a1f16" d="M4 4h7v1h-7zM13 4h1v1h-1zM17 4h4v1h-4zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h2v1h-2zM29 4h2v1h-2zM34 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h8v1h-8zM22 5h4v1h-4zM27 5h3v1h-3zM32 5h1v1h-1zM34 5h1v1h-1zM40 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM15 6h1v1h-1zM18 6h1v1h-1zM24 6h3v1h-3zM29 6h1v1h-1zM31 6h2v1h-2zM34 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h2v1h-2zM15 7h1v1h-1zM17 7h2v1h-2zM21 7h4v1h-4zM28 7h2v1h-2zM31 7h2v1h-2zM34 7h1v1h-1zM36 7h3v1h-3zM40 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM13 8h2v1h-2zM16 8h2v1h-2zM19 8h1v1h-1zM21 8h1v1h-1zM23 8h1v1h-1zM26 8h2v1h-2zM29 8h2v1h-2zM34 8h1v1h-1zM36 8h3v1h-3zM40 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h3v1h-3zM19 9h6v1h-6zM26 9h2v1h-2zM30 9h1v1h-1zM34 9h1v1h-1zM40 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h7v1h-7zM13 11h1v1h-1zM16 11h6v1h-6zM23 11h2v1h-2zM26 11h1v1h-1zM29 11h4v1h-4zM7 12h2v1h-2zM10 12h2v1h-2zM14 12h2v1h-2zM17 12h3v1h-3zM26 12h3v1h-3zM30 12h1v1h-1zM32 12h1v1h-1zM37 12h2v1h-2zM8 13h1v1h-1zM11 13h2v1h-2zM14 13h2v1h-2zM17 13h2v1h-2zM20 13h1v1h-1zM26 13h1v1h-1zM28 13h4v1h-4zM33 13h1v1h-1zM35 13h5v1h-5zM4 14h5v1h-5zM10 14h1v1h-1zM12 14h2v1h-2zM16 14h1v1h-1zM19 14h5v1h-5zM25 14h2v1h-2zM28 14h2v1h-2zM31 14h1v1h-1zM33 14h3v1h-3zM37 14h1v1h-1zM40 14h1v1h-1zM5 15h1v1h-1zM7 15h2v1h-2zM13 15h1v1h-1zM15 15h1v1h-1zM21 15h6v1h-6zM30 15h1v1h-1zM33 15h7v1h-7zM4 16h1v1h-1zM6 16h3v1h-3zM10 16h1v1h-1zM14 16h2v1h-2zM18 16h5v1h-5zM24 16h1v1h-1zM27 16h1v1h-1zM34 16h2v1h-2zM37 16h1v1h-1zM39 16h2v1h-2zM5 17h2v1h-2zM8 17h1v1h-1zM12 17h2v1h-2zM16 17h1v1h-1zM18 17h2v1h-2zM23 17h1v1h-1zM25 17h1v1h-1zM27 17h1v1h-1zM30 17h4v1h-4zM36 17h1v1h-1zM38 17h1v1h-1zM4 18h2v1h-2zM8 18h4v1h-4zM15 18h2v1h-2zM18 18h2v1h-2zM22 18h1v1h-1zM26 18h2v1h-2zM30 18h2v1h-2zM33 18h2v1h-2zM36 18h5v1h-5zM4 19h3v1h-3zM9 19h1v1h-1zM11 19h1v1h-1zM14 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM22 19h2v1h-2zM25 19h3v1h-3zM31 19h1v1h-1zM34 19h1v1h-1zM36 19h3v1h-3zM40 19h1v1h-1zM5 20h2v1h-2zM10 20h1v1h-1zM12 20h1v1h-1zM16 20h1v1h-1zM19 20h2v1h-2zM25 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM34 20h2v1h-2zM38 20h1v1h-1zM5 21h1v1h-1zM11 21h1v1h-1zM13 21h2v1h-2zM17 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM24 21h3v1h-3zM28 21h1v1h-1zM30 21h2v1h-2zM35 21h1v1h-1zM38 21h2v1h-2zM4 22h2v1h-2zM9 22h3v1h-3zM14 22h1v1h-1zM16 22h1v1h-1zM22 22h2v1h-2zM25 22h1v1h-1zM27 22h1v1h-1zM29 22h4v1h-4zM38 22h1v1h-1zM40 22h1v1h-1zM7 23h1v1h-1zM11 23h1v1h-1zM14 23h3v1h-3zM19 23h1v1h-1zM25 23h1v1h-1zM29 23h1v1h-1zM32 23h2v1h-2zM35 23h3v1h-3zM40 23h1v1h-1zM5 24h1v1h-1zM7 24h2v1h-2zM10 24h1v1h-1zM12 24h2v1h-2zM16 24h1v1h-1zM22 24h1v1h-1zM27 24h2v1h-2zM30 24h5v1h-5zM36 24h2v1h-2zM39 24h1v1h-1zM7 25h1v1h-1zM11 25h1v1h-1zM14 25h2v1h-2zM20 25h2v1h-2zM23 25h7v1h-7zM31 25h2v1h-2zM35 25h5v1h-5zM4 26h2v1h-2zM10 26h2v1h-2zM14 26h2v1h-2zM18 26h2v1h-2zM22 26h1v1h-1zM25 26h3v1h-3zM29 26h1v1h-1zM31 26h1v1h-1zM33 26h2v1h-2zM36 26h1v1h-1zM40 26h1v1h-1zM11 27h1v1h-1zM21 27h1v1h-1zM24 27h1v1h-1zM30 27h3v1h-3zM35 27h1v1h-1zM38 27h1v1h-1zM40 27h1v1h-1zM4 28h1v1h-1zM7 28h1v1h-1zM9 28h5v1h-5zM16 28h7v1h-7zM25 28h4v1h-4zM30 28h1v1h-1zM32 28h1v1h-1zM34 28h1v1h-1zM37 28h1v1h-1zM40 28h1v1h-1zM4 29h4v1h-4zM12 29h1v1h-1zM16 29h1v1h-1zM18 29h5v1h-5zM24 29h1v1h-1zM26 29h1v1h-1zM28 29h1v1h-1zM31 29h2v1h-2zM35 29h2v1h-2zM39 29h1v1h-1zM4 30h7v1h-7zM13 30h2v1h-2zM16 30h2v1h-2zM19 30h3v1h-3zM23 30h2v1h-2zM29 30h1v1h-1zM31 30h1v1h-1zM34 30h1v1h-1zM36 30h1v1h-1zM38 30h3v1h-3zM4 31h1v1h-1zM9 31h1v1h-1zM11 31h1v1h-1zM13 31h5v1h-5zM19 31h4v1h-4zM26 31h1v1h-1zM28 31h1v1h-1zM33 31h1v1h-1zM35 31h1v1h-1zM38 31h3v1h-3zM4 32h1v1h-1zM6 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM14 32h3v1h-3zM18 32h1v1h-1zM22 32h1v1h-1zM25 32h5v1h-5zM31 32h8v1h-8zM40 32h1v1h-1zM12 33h1v1h-1zM14 33h1v1h-1zM16 33h2v1h-2zM19 33h2v1h-2zM23 33h4v1h-4zM30 33h1v1h-1zM32 33h1v1h-1zM36 33h4v1h-4zM4 34h7v1h-7zM12 34h1v1h-1zM15 34h2v1h-2zM18 34h1v1h-1zM20 34h1v1h-1zM22 34h1v1h-1zM25 34h6v1h-6zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h3v1h-3zM40 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h1v1h-1zM15 35h2v1h-2zM18 35h7v1h-7zM27 35h4v1h-4zM32 35h1v1h-1zM36 35h2v1h-2zM39 35h1v1h-1zM4 36h1v1h-1zM6 36h3v1h-3zM10 36h1v1h-1zM12 36h1v1h-1zM14 36h1v1h-1zM17 36h1v1h-1zM19 36h1v1h-1zM21 36h1v1h-1zM24 36h2v1h-2zM27 36h1v1h-1zM30 36h7v1h-7zM40 36h1v1h-1zM4 37h1v1h-1zM6 37h3v1h-3zM10 37h1v1h-1zM12 37h5v1h-5zM18 37h2v1h-2zM22 37h2v1h-2zM26 37h3v1h-3zM30 37h3v1h-3zM34 37h1v1h-1zM37 37h2v1h-2zM4 38h1v1h-1zM6 38h3v1h-3zM10 38h1v1h-1zM14 38h1v1h-1zM17 38h1v1h-1zM20 38h1v1h-1zM23 38h2v1h-2zM27 38h1v1h-1zM29 38h2v1h-2zM32 38h1v1h-1zM35 38h2v1h-2zM39 38h2v1h-2zM4 39h1v1h-1zM10 39h1v1h-1zM13 39h2v1h-2zM17 39h6v1h-6zM25 39h1v1h-1zM27 39h1v1h-1zM34 39h1v1h-1zM36 39h5v1h-5zM4 40h7v1h-7zM13 40h1v1h-1zM15 40h1v1h-1zM19 40h3v1h-3zM23 40h4v1h-4zM28 40h1v1h-1zM32 40h1v1h-1zM34 40h1v1h-1zM40 40h1v1h-1z"/></svg></div>
+  <p class="scan">Escanéame y regístrate</p>
+  <p class="scan-sub">Abre la cámara de tu celular y apunta al código</p>
+
+  <ol class="steps">
+    <li>Escanea el QR</li>
+    <li>Regístrate con tu nombre, WhatsApp y correo</li>
+    <li>Suma un sello por visita y en la 5<sup>a</sup> obtén 50%</li>
   </ol>
-  <p class="p-foot">Uñas · Masajes · Hidrofacial · Pedicure · islaestudioperu.com/tarjeta · WhatsApp 963 281 858</p>
+
+  <p class="foot"><b>islaestudioperu.com/tarjeta</b> · WhatsApp 963 281 858 · @islastudio.pe</p>
 </article>
+</div>
+
 <script>
-document.getElementById('size').addEventListener('change',function(e){var a4=e.target.value==='a4';document.getElementById('poster').classList.toggle('a4',a4);document.getElementById('pagesize').textContent=a4?'@page{size:A4;margin:0}':''});
+document.getElementById('size').addEventListener('change',function(e){var a5=e.target.value==='a5';document.getElementById('poster').classList.toggle('a5',a5);document.getElementById('pagesize').textContent=a5?'@page{size:A5;margin:0}':''});
+(function(){var st=document.getElementById('stage'),po=document.getElementById('poster');
+function fit(){if(!matchMedia('screen and (max-width:860px)').matches){po.style.transform='';st.style.height='';return}
+po.style.transform='';var w=po.offsetWidth,k=innerWidth/w;po.style.transform='scale('+k+')';st.style.height=(po.offsetHeight*k+24)+'px'}
+fit();addEventListener('resize',fit);document.getElementById('size').addEventListener('change',function(){setTimeout(fit,0)});
+addEventListener('beforeprint',function(){po.style.transform='';st.style.height=''});addEventListener('afterprint',fit)})();
 </script>
 </body>
 </html>
