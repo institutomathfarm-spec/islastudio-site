@@ -12,7 +12,7 @@
       cámbialo allí por uno propio y no hace falta escribirlo aquí.
    ========================================================= */
 window.ISLA_CONFIG = {
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbz069bmFGhE7vqcqg5TSeHE5j5PJYbj1irfZn9w__LvUODZ_VFTybkCnZfCdtCLEpNW1w/exec",
   ADMIN_PIN: "2026",
   VISITAS_META: 5,
   DESCUENTO: "50%",
