@@ -8,32 +8,34 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#1f1a17">
 <link rel="preload" href="../fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/cormorant-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tarjeta.css">
 </head>
 <body>
+<div class="deco" aria-hidden="true"><i class="fr"></i><i class="pl"></i><i class="pr"></i><i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><i class="sp s4"></i><i class="sp s5"></i></div>
 <div class="gate" id="gate">
   <form id="fPin" autocomplete="off">
-    <span class="logo">Isla Studio</span>
-    <h1>Panel del estudio</h1>
+    <img class="logo" src="../img/brand/logo-isla-500.webp" width="120" height="124" alt="Isla Studio" style="width:120px">
+    <h1>Panel del <em>estudio</em></h1>
     <p>Registro de la tarjeta de fidelidad. Ingresa el PIN de 4 dígitos.</p>
     <label class="sr" for="pin">PIN</label>
     <input class="pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autofocus>
     <p class="err" id="pinErr" role="alert"></p>
-    <button class="btn btn--light btn--block" type="submit">Entrar</button>
+    <button class="btn btn--block" type="submit">Entrar</button>
   </form>
 </div>
 
 <div id="app" hidden>
-  <header class="top">
-    <a class="logo" href="/">Isla Studio</a>
-    <span class="top__tag">Panel del estudio · <button class="textlink" id="bLogout" type="button" style="min-height:0">Salir</button></span>
+  <header class="adminbar">
+    <a href="/" aria-label="Isla Studio"><img class="logo" src="../img/brand/logo-isla-500.webp" width="76" height="79" alt="Isla Studio"></a>
+    <span class="who">Panel del estudio <button class="textlink" id="bLogout" type="button" style="min-height:0">Salir</button></span>
   </header>
   <main class="admin">
     <div class="admin__head">
       <div>
-        <p class="eyebrow">Tarjeta de fidelidad · 5 visitas = 50%</p>
-        <h1>Registro de clientas</h1>
+        <p class="kicker">Tarjeta de fidelidad · 5 visitas = 50%</p>
+        <h1>Registro de <em>clientas</em></h1>
       </div>
       <button class="status" id="status" type="button" aria-haspopup="dialog"><i></i><span id="statusTxt">Modo local</span></button>
     </div>
@@ -49,14 +51,14 @@
       <label class="sr" for="q">Buscar</label>
       <input class="search" id="q" type="search" placeholder="Buscar por nombre, celular o correo">
       <label class="sr" for="filter">Filtrar</label>
-      <select id="filter"><option value="all">Todas</option><option value="gift">50% disponible</option><option value="prog">En progreso</option><option value="optin">Aceptan promociones</option></select>
+      <select id="filter"><option value="all">Todas</option><option value="gift">50% disponible</option><option value="prog">En progreso</option><option value="bday" id="optBday">Cumpleaños este mes</option><option value="optin">Aceptan promociones</option></select>
       <button class="btn btn--ghost" id="bNew" type="button">+ Nueva clienta</button>
       <button class="btn" id="bCsv" type="button">Exportar CSV</button>
     </div>
 
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Nombre</th><th>Celular</th><th>Correo</th><th>Visitas</th><th>Última visita</th><th>Estado</th><th>Canjes</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>WhatsApp</th><th>Correo</th><th>Cumpleaños</th><th>Visitas</th><th>Última visita</th><th>Estado</th><th>Canjes</th><th>Acciones</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="empty" id="empty" hidden>Todavía no hay clientas. Cuando alguien escanee el QR aparecerá aquí.</div>
@@ -75,6 +77,9 @@
       <div class="field"><label for="nName">Nombre completo</label><input id="nName" name="name" required></div>
       <div class="field"><label for="nPhone">Celular (WhatsApp)</label><input id="nPhone" name="phone" type="tel" inputmode="numeric" placeholder="9XX XXX XXX" required><span class="err" id="nErr" hidden>Debe tener 9 dígitos y empezar con 9.</span></div>
       <div class="field"><label for="nEmail">Correo electrónico</label><input id="nEmail" name="email" type="email"></div>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 18px;min-width:0"><legend class="lbl" style="padding:0;margin-bottom:6px">Cumpleaños <span class="opt">(opcional)</span></legend>
+        <div class="row2"><div><label class="sr" for="nBd">Día</label><select id="nBd"></select></div><div><label class="sr" for="nBm">Mes</label><select id="nBm"></select></div></div>
+        <span class="err" id="nBdErr" hidden>Esa fecha no existe.</span></fieldset>
       <div class="field"><label for="nService">Servicio</label><select id="nService" name="service"><option>Uñas</option><option>Masajes</option><option>Hidrofacial</option><option>Pedicure</option></select></div>
       <label class="check"><input type="checkbox" name="stamp" checked> <span>Sumar la visita de hoy</span></label>
       <label class="check"><input type="checkbox" name="optin" checked> <span>Acepta recibir promociones y recordatorios</span></label>
@@ -99,7 +104,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg></i><span id="toastTxt"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#3a2810" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg></i><span id="toastTxt"></span></div>
 
 <script src="config.js"></script>
 <script src="store.js"></script>

@@ -19,7 +19,8 @@ var TZ = 'America/Lima';
 var SHEET_ID = '1vB6fLjyuB6b2k68UMxQ8lp0HD37SOS7D9WLP_CfP7fU'; // déjalo así si el script está dentro de la hoja
 
 var COLS = ['ID', 'Fecha Registro', 'Nombre', 'Teléfono', 'Correo', 'Acepta Remarketing', 'Visitas Actuales',
-  'Última Visita (Lima)', 'Premio 50% Disponible', 'Código Premio', 'Canjes Totales', 'Último Servicio'];
+  'Última Visita (Lima)', 'Premio 50% Disponible', 'Código Premio', 'Canjes Totales', 'Último Servicio', 'Cumpleaños'];
+// Cumpleaños se guarda como texto DD/MM (ej. 14/03). Va al final para no mover las columnas existentes.
 var HCOLS = ['Fecha y Hora (Lima)', 'Teléfono', 'Nombre', 'Acción', 'Servicio', 'Visitas Después'];
 
 /* ---------------- utilidades ---------------- */
@@ -33,10 +34,18 @@ function sheet_(name, cols) {
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
     sh.setFrozenRows(1);
+  } else {
+    // Hoja existente: completa los encabezados que falten (p. ej. 'Cumpleaños') sin mover nada.
+    var have = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), cols.length)).getValues()[0];
+    for (var i = 0; i < cols.length; i++) {
+      if (String(have[i] || '') === '') {
+        sh.getRange(1, i + 1).setValue(cols[i]).setFontWeight('bold');
+      }
+    }
   }
   return sh;
 }
-function clientes_() { var sh = sheet_('Clientas', COLS); sh.getRange('B:B').setNumberFormat('@'); sh.getRange('D:D').setNumberFormat('@'); sh.getRange('H:H').setNumberFormat('@'); return sh; }
+function clientes_() { var sh = sheet_('Clientas', COLS); sh.getRange('B:B').setNumberFormat('@'); sh.getRange('D:D').setNumberFormat('@'); sh.getRange('H:H').setNumberFormat('@'); sh.getRange('M:M').setNumberFormat('@'); return sh; }
 function historial_() { var sh = sheet_('Historial', HCOLS); sh.getRange('A:B').setNumberFormat('@'); return sh; }
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
@@ -49,18 +58,28 @@ function code_() {
   for (var i = 0; i < 4; i++) s += a.charAt(Math.floor(Math.random() * a.length));
   return 'ISLA50-' + s;
 }
+/* Cumpleaños: acepta 'DD/MM', 'DD-MM', 'DD/MM/AAAA', 'AAAA-MM-DD' o un Date de la hoja. Devuelve 'DD/MM' o '' si no es válido. */
+function bday_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'dd/MM');
+  var t = String(v == null ? '' : v).trim(), m, d, mo;
+  if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { mo = +m[2]; d = +m[3]; }
+  else if ((m = t.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-]\d{2,4})?$/))) { d = +m[1]; mo = +m[2]; }
+  else return '';
+  if (mo < 1 || mo > 12 || d < 1 || d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1]) return '';
+  return ('0' + d).slice(-2) + '/' + ('0' + mo).slice(-2);
+}
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function rowToClient_(r) {
   return {
     id: str_(r[0]), createdAt: str_(r[1]), name: str_(r[2]), phone: phone_(r[3]), email: str_(r[4]),
     optin: yes_(r[5]), visits: Number(r[6]) || 0, lastVisit: str_(r[7]), rewardAvailable: yes_(r[8]),
-    rewardCode: str_(r[9]), redemptions: Number(r[10]) || 0, lastService: str_(r[11])
+    rewardCode: str_(r[9]), redemptions: Number(r[10]) || 0, lastService: str_(r[11]), birthday: bday_(r[12])
   };
 }
 function clientToRow_(c) {
   return [c.id, c.createdAt, c.name, c.phone, c.email, c.optin ? 'Sí' : 'No', c.visits, c.lastVisit,
-    c.rewardAvailable ? 'Sí' : 'No', c.rewardCode, c.redemptions, c.lastService];
+    c.rewardAvailable ? 'Sí' : 'No', c.rewardCode, c.redemptions, c.lastService, c.birthday || ''];
 }
 function find_(phone) {
   var sh = clientes_(), last = sh.getLastRow();
@@ -141,12 +160,13 @@ function doPost(e) {
       var isNew = !c;
       if (!c) {
         c = { id: 'IS-' + Date.now().toString(36).toUpperCase(), createdAt: now_(), name: '', phone: phone, email: '', optin: true,
-          visits: 0, lastVisit: '', rewardAvailable: false, rewardCode: '', redemptions: 0, lastService: '' };
+          visits: 0, lastVisit: '', rewardAvailable: false, rewardCode: '', redemptions: 0, lastService: '', birthday: '' };
       }
       c.name = String(d.name || c.name).trim().slice(0, 80);
       c.email = String(d.email || c.email).trim().slice(0, 120);
       c.optin = d.optin !== false;
       if (d.service) c.lastService = String(d.service).slice(0, 40);
+      var bd = bday_(d.birthday); if (bd) c.birthday = bd;   // solo se sobrescribe si llega uno válido
       if (isNew) log_(c, d.source === 'admin' ? 'Alta manual (estudio)' : 'Registro', d.service);
       if (d.stamp) st = stamp_(c, d.service, d.source === 'admin' ? 'admin' : 'qr');
       save_(f, c);

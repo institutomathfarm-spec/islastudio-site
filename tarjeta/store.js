@@ -21,6 +21,30 @@
     return d;
   }
   function validPhone(p) { return /^9\d{8}$/.test(p); }
+  /* Cumpleaños: se guarda como texto "DD/MM" (el año es opcional y no se guarda). */
+  var DIAS_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function normBday(v) {
+    var t = String(v == null ? "" : v).trim(), m, d, mo;
+    if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { mo = +m[2]; d = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-]\d{2,4})?$/))) { d = +m[1]; mo = +m[2]; }
+    else return "";
+    if (mo < 1 || mo > 12 || d < 1 || d > DIAS_MES[mo - 1]) return "";
+    return ("0" + d).slice(-2) + "/" + ("0" + mo).slice(-2);
+  }
+  function bdayMonth(b) { var m = /^\d{2}\/(\d{2})$/.exec(b || ""); return m ? +m[1] : 0; }
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
+  function bdayText(b) { var m = /^(\d{2})\/(\d{2})$/.exec(b || ""); return m ? (+m[1]) + " de " + MESES[+m[2] - 1] : ""; }
+  function bdayShort(b) { var m = /^(\d{2})\/(\d{2})$/.exec(b || ""); return m ? (+m[1]) + " " + MESES[+m[2] - 1].slice(0, 3) : ""; }
+  function fillBday(day, mon) {
+    var h = '<option value="">Día</option>'; for (var i = 1; i <= 31; i++) h += '<option value="' + i + '">' + i + "</option>"; day.innerHTML = h;
+    h = '<option value="">Mes</option>'; MESES.forEach(function (n, i) { h += '<option value="' + (i + 1) + '">' + n.charAt(0).toUpperCase() + n.slice(1) + "</option>"; }); mon.innerHTML = h;
+  }
+  /* Lee los dos selects. Devuelve { value: "DD/MM" | "", error: bool } */
+  function readBday(day, mon) {
+    if (!day.value && !mon.value) return { value: "", error: false };
+    var v = normBday(day.value + "/" + mon.value); return { value: v, error: !v };
+  }
+  function limaMonth() { return +limaDate().slice(5, 7); }
   function code() {
     var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
     var r = new Uint32Array(4); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach(function (_, i) { r[i] = Math.random() * 1e9; });
@@ -54,11 +78,12 @@
       if (!validPhone(p)) return Promise.resolve({ ok: false, reason: "phone" });
       var c = db[p], isNew = !c;
       if (!c) {
-        c = db[p] = { id: "IS-" + Date.now().toString(36).toUpperCase(), createdAt: limaStamp(), name: "", phone: p, email: "", optin: true, visits: 0, lastVisit: "", rewardAvailable: false, rewardCode: "", redemptions: 0, lastService: "", history: [] };
+        c = db[p] = { id: "IS-" + Date.now().toString(36).toUpperCase(), createdAt: limaStamp(), name: "", phone: p, email: "", optin: true, visits: 0, lastVisit: "", rewardAvailable: false, rewardCode: "", redemptions: 0, lastService: "", birthday: "", history: [] };
         log(c, d.source === "admin" ? "Alta manual (estudio)" : "Registro", d.service);
       }
       c.name = String(d.name || c.name).trim(); c.email = String(d.email || c.email).trim(); c.optin = d.optin !== false;
       if (d.service) c.lastService = d.service;
+      var bd = normBday(d.birthday); if (bd) c.birthday = bd;
       var st = null;
       if (d.stamp) st = applyStamp(c, d.service, d.source);
       save(db);
@@ -110,5 +135,5 @@
     redeem: function (phone) { return apiPost({ action: "redeem", pin: pin(), phone: normPhone(phone) }); }
   };
 
-  window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, META: META }, remote ? cloud : local);
+  window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, normBday: normBday, bdayMonth: bdayMonth, bdayText: bdayText, bdayShort: bdayShort, fillBday: fillBday, readBday: readBday, limaMonth: limaMonth, META: META }, remote ? cloud : local);
 })();

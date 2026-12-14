@@ -42,7 +42,9 @@
   function load() { return S.list().then(function (r) { if (r.ok) { all = r.clients || []; draw(); } }).catch(function () { toast("No se pudo cargar el registro."); }); }
 
   function draw() {
-    var q = $("q").value.trim().toLowerCase(), f = $("filter").value;
+    var q = $("q").value.trim().toLowerCase(), f = $("filter").value, mNow = S.limaMonth();
+    var nBd = all.filter(function (c) { return S.bdayMonth(c.birthday) === mNow; }).length;
+    $("optBday").textContent = "Cumpleaños este mes (" + nBd + ")";
     $("sClients").textContent = all.length;
     var visits = 0, ready = 0, red = 0;
     all.forEach(function (c) {
@@ -54,15 +56,18 @@
       if (f === "gift" && !c.rewardAvailable) return false;
       if (f === "prog" && c.rewardAvailable) return false;
       if (f === "optin" && !c.optin) return false;
+      if (f === "bday" && S.bdayMonth(c.birthday) !== mNow) return false;
       return !q || [c.name, c.phone, c.email].join(" ").toLowerCase().indexOf(q.replace(/\s/g, "")) > -1 || String(c.name).toLowerCase().indexOf(q) > -1;
     }).sort(function (a, b) { return (b.rewardAvailable - a.rewardAvailable) || String(b.lastVisit || b.createdAt).localeCompare(String(a.lastVisit || a.createdAt)); });
     $("empty").hidden = all.length > 0;
     $("rows").innerHTML = list.map(function (c) {
       var dots = ""; for (var i = 1; i <= META; i++) dots += '<i class="' + (i <= c.visits ? "on" : "") + '"></i>';
-      return "<tr>" +
+      var bdNow = S.bdayMonth(c.birthday) === mNow;
+      return "<tr" + (bdNow ? ' class="bd-now"' : "") + ">" +
         '<td class="nm">' + esc(c.name) + "</td>" +
         '<td><a href="https://wa.me/51' + esc(c.phone) + '" target="_blank" rel="noopener" title="Escribir por WhatsApp">' + fmtPhone(c.phone) + "</a></td>" +
         "<td>" + (c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "—") + (c.optin ? "" : ' <span class="tag" title="No acepta promociones">sin promos</span>') + "</td>" +
+        "<td style=\"white-space:nowrap\">" + (c.birthday ? esc(S.bdayShort(c.birthday)) + (bdNow ? ' <span class="tag tag--bd">Este mes</span>' : "") : '<span style="color:var(--espresso-2)">—</span>') + "</td>" +
         '<td style="white-space:nowrap"><span class="dots">' + dots + "</span>" + c.visits + "/" + META + "</td>" +
         "<td>" + fmtDate(c.lastVisit) + (c.lastService ? '<br><span style="color:var(--muted);font-size:12px">' + esc(c.lastService) + "</span>" : "") + "</td>" +
         "<td>" + (c.rewardAvailable ? '<span class="tag tag--gift">50% disponible</span><br><span style="font-size:12px;font-family:ui-monospace,monospace">' + esc(c.rewardCode) + "</span>" : '<span class="tag">En progreso</span>') + "</td>" +
@@ -74,6 +79,7 @@
         "</div></td></tr>";
     }).join("");
   }
+  S.fillBday($("nBd"), $("nBm"));
   $("q").addEventListener("input", draw); $("filter").addEventListener("change", draw);
 
   function replace(c) { var i = all.findIndex(function (x) { return x.phone === c.phone; }); if (i > -1) all[i] = c; else all.push(c); draw(); }
@@ -96,17 +102,18 @@
     e.preventDefault(); var f = e.target, p = S.normPhone(f.phone.value);
     if (!f.name.value.trim()) { f.name.focus(); return; }
     if (!S.validPhone(p)) { $("nErr").hidden = false; return; } $("nErr").hidden = true;
-    S.register({ name: f.name.value, phone: p, email: f.email.value, service: f.service.value, optin: f.optin.checked, stamp: f.stamp.checked, source: "admin" }).then(function (r) {
+    var bd = S.readBday($("nBd"), $("nBm")); $("nBdErr").hidden = !bd.error; if (bd.error) return;
+    S.register({ name: f.name.value, phone: p, email: f.email.value, service: f.service.value, optin: f.optin.checked, stamp: f.stamp.checked, birthday: bd.value, source: "admin" }).then(function (r) {
       if (!r.ok) { toast("No se pudo guardar."); return; }
       replace(r.client); f.reset(); $("dNew").hidden = true; toast(r.isNew ? "Clienta registrada." : "Datos actualizados.");
     }).catch(function () { toast("No se pudo conectar."); });
   });
 
   $("bCsv").addEventListener("click", function () {
-    var head = ["Nombre", "Teléfono", "WhatsApp", "Correo", "Acepta promociones", "Visitas", "Estado", "Código premio", "Canjes", "Última visita", "Último servicio", "Fecha registro"];
+    var head = ["Nombre", "Teléfono", "WhatsApp", "Correo", "Cumpleaños", "Acepta promociones", "Visitas", "Estado", "Código premio", "Canjes", "Última visita", "Último servicio", "Fecha registro"];
     var q = function (v) { v = String(v == null ? "" : v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [head.join(",")].concat(all.map(function (c) {
-      return [c.name, "+51 " + fmtPhone(c.phone), "https://wa.me/51" + c.phone, c.email, c.optin ? "Sí" : "No", c.visits + "/" + META, c.rewardAvailable ? "50% disponible" : "En progreso", c.rewardCode || "", c.redemptions || 0, c.lastVisit || "", c.lastService || "", c.createdAt || ""].map(q).join(",");
+      return [c.name, "+51 " + fmtPhone(c.phone), "https://wa.me/51" + c.phone, c.email, c.birthday || "", c.optin ? "Sí" : "No", c.visits + "/" + META, c.rewardAvailable ? "50% disponible" : "En progreso", c.rewardCode || "", c.redemptions || 0, c.lastVisit || "", c.lastService || "", c.createdAt || ""].map(q).join(",");
     }));
     var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "isla-studio-clientas-" + S.limaDate() + ".csv";

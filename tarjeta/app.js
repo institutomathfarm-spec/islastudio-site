@@ -6,7 +6,7 @@
   var params = new URLSearchParams(location.search);
   var fromQR = params.get("sello") === "1";
   var current = null;
-  var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#3a2810" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg>';
   var GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-5-3.5-5-1.2C7 7 9.5 7 12 7Zm0 0c1.5-3.5 5-3.5 5-1.2C17 7 14.5 7 12 7Z"/></svg>';
 
   function fmtPhone(p) { return p ? p.replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3") : ""; }
@@ -33,9 +33,10 @@
   function renderStamps(n, animateIdx) {
     var h = "";
     for (var i = 1; i <= META; i++) {
-      var on = i <= n;
-      h += '<span class="stamp' + (on ? " is-on" : "") + (i === META && !on ? " is-gift" : "") + (i === animateIdx ? " is-new" : "") + '">' +
-        (on ? CHECK : (i === META ? GIFT : '<span class="n">' + i + "</span>")) + "</span>";
+      var on = i <= n, last = i === META;
+      h += '<span class="stamp' + (on ? " is-on" : "") + (i === animateIdx ? " is-new" : "") + '">' +
+        (last ? "<b>50<small>%</small></b>" + (on ? "" : '<span class="tag">Tu premio</span>') :
+          (on ? CHECK : '<span class="n">' + i + "</span>")) + "</span>";
     }
     $("stamps").innerHTML = h;
     $("stamps").setAttribute("aria-label", n + " de " + META + " visitas");
@@ -43,13 +44,16 @@
     $("barFill").style.width = (n / META * 100) + "%";
   }
 
+  function setTitle(a, em) { $("title").textContent = a; $("titleEm").textContent = em; }
+  function resetTitle() { $("title").innerHTML = "Tu 5<sup>a</sup> visita"; $("titleEm").textContent = "tiene premio"; }
+
   function render(c, animateIdx) {
     current = c;
-    if (!c) { renderStamps(0); $("cardName").textContent = "Tu nombre aquí"; $("coupon").hidden = true; return; }
+    if (!c) { renderStamps(0); $("cardName").textContent = "Tu nombre aquí"; $("cardNo").innerHTML = "San Martín de Porres<br>Lima"; $("bdBox").hidden = true; $("coupon").hidden = true; return; }
     renderStamps(c.visits || 0, animateIdx);
     $("cardName").textContent = c.name || "";
-    $("cardNo").innerHTML = "N.º " + (c.id || "").replace(/^IS-/, "") + "<br>" + fmtPhone(c.phone);
-    $("title").textContent = c.rewardAvailable ? "¡Tu premio está listo, " + firstName(c.name) + "!" : "Hola, " + firstName(c.name);
+    $("cardNo").innerHTML = "N.º " + esc((c.id || "").replace(/^IS-/, "")) + "<br>" + fmtPhone(c.phone) + (c.birthday ? "<br>Cumple " + esc(S.bdayShort(c.birthday)) : "");
+    if (c.rewardAvailable) setTitle("¡Tu premio está listo,", firstName(c.name) + "!"); else setTitle("Hola,", firstName(c.name));
     var left = META - (c.visits || 0);
     $("subtitle").textContent = c.rewardAvailable ? "Completaste tus cinco visitas. Usa tu cupón en tu próxima compra." :
       (left === 1 ? "Te falta una visita para tu 50% de descuento." : "Te faltan " + left + " visitas para tu 50% de descuento.");
@@ -68,8 +72,24 @@
     $("hist").innerHTML = hist.length ? hist.map(function (h) {
       return "<li><b>" + esc(h.action.replace(" (QR)", "")) + (h.service ? " · " + esc(h.service) : "") + "</b><span>" + fmtDate(h.at) + "</span></li>";
     }).join("") : '<li><span>Aún no tienes visitas registradas.</span></li>';
+    renderBday(c);
     $("nextTip").textContent = c.lastVisit ? "Última visita: " + fmtDate(c.lastVisit) + ". Escanea el QR del estudio en cada cita para sumar tu sello." : "Escanea el QR del estudio en tu cita para sumar tu primer sello.";
     show("vCard");
+  }
+  // Cumpleaños: muestra la fecha o pide registrarla
+  function renderBday(c) {
+    var box = $("bdBox"), txt = $("bdText"), f = $("fBday");
+    box.hidden = false; box.classList.remove("bd--now"); $("eBd2").hidden = true;
+    if (c.birthday) {
+      f.hidden = true;
+      var now = S.bdayMonth(c.birthday) === S.limaMonth();
+      box.classList.toggle("bd--now", now);
+      txt.innerHTML = now ? "<b>Este mes es tu cumpleaños (" + esc(S.bdayText(c.birthday)) + ").</b> Pide tu descuento de cumpleaños en tu próxima cita."
+        : "<b>Tu cumpleaños: " + esc(S.bdayText(c.birthday)) + ".</b> En el mes de tu cumpleaños tienes un descuento en Isla Studio.";
+    } else {
+      txt.innerHTML = "<b>Registra tu fecha de nacimiento</b> y recibe un descuento en el mes de tu cumpleaños.";
+      f.hidden = false;
+    }
   }
   function firstName(n) { return String(n || "").trim().split(/\s+/)[0] || ""; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -119,10 +139,11 @@
     var f = e.target, phone = S.normPhone(f.phone.value), email = f.email.value.trim(), ok = true;
     $("ePhone").hidden = S.validPhone(phone); if (!S.validPhone(phone)) ok = false;
     var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); $("eEmail").hidden = emailOk; if (!emailOk) ok = false;
+    var bd = S.readBday($("rBday"), $("rBmon")); $("eBday").hidden = !bd.error; if (bd.error) ok = false;
     if (!f.name.value.trim()) { f.name.focus(); return; }
     if (!ok) return;
     var b = $("bRegister"); b.disabled = true; b.textContent = "Activando…";
-    S.register({ name: f.name.value, phone: phone, email: email, optin: f.optin.checked, service: f.service.value, stamp: fromQR }).then(function (r) {
+    S.register({ name: f.name.value, phone: phone, email: email, optin: f.optin.checked, service: f.service.value, birthday: bd.value, stamp: fromQR }).then(function (r) {
       if (!r.ok) { $("ePhone").hidden = false; return; }
       localStorage.setItem(MY, r.client.phone);
       if (fromQR) afterStamp(r);
@@ -143,12 +164,26 @@
     }).catch(fail).finally(function () { b.disabled = false; });
   });
 
+  // guardar cumpleaños desde la tarjeta (clientas que se registraron sin él)
+  $("fBday").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var bd = S.readBday($("bDay"), $("bMon"));
+    if (bd.error || !bd.value || !current) { $("eBd2").hidden = false; return; }
+    $("eBd2").hidden = true;
+    var b = $("bBday"); b.disabled = true;
+    S.register({ phone: current.phone, birthday: bd.value }).then(function (r) {
+      if (r.ok && r.client && r.client.birthday) { render(r.client); toast("Listo, guardamos tu cumpleaños."); }
+      else msg("Todavía no pudimos guardar tu cumpleaños. Inténtalo de nuevo más tarde.");
+    }).catch(fail).finally(function () { b.disabled = false; });
+  });
+
   document.querySelectorAll("[data-go]").forEach(function (a) {
     a.addEventListener("click", function () { show(a.dataset.go === "lookup" ? "vLookup" : "vRegister"); msg(""); });
   });
-  $("bSwitch").addEventListener("click", function () { localStorage.removeItem(MY); render(null); $("title").textContent = "Tu quinta visita tiene premio"; $("rewardNote").hidden = false; show("vLookup"); msg(""); });
+  $("bSwitch").addEventListener("click", function () { localStorage.removeItem(MY); render(null); resetTitle(); $("rewardNote").hidden = false; show("vLookup"); msg(""); });
 
   // inicio
+  S.fillBday($("rBday"), $("rBmon")); S.fillBday($("bDay"), $("bMon"));
   renderStamps(0);
   if (fromQR) $("regLead").textContent = "Estás en el estudio: activa tu tarjeta y te sumamos tu primera visita de hoy.";
   var mine = localStorage.getItem(MY);
