@@ -179,7 +179,7 @@
     // El PIN viaja en el cuerpo del POST (no en la URL). Si el backend es antiguo y no conoce "list" por POST, usa GET.
     list: function () {
       return apiPost({ action: "list", pin: pin() }).then(function (r) {
-        return r && r.reason === "action" ? apiGet({ action: "list", pin: pin() }) : r;
+        return r && (r.reason === "action" || r.reason === "phone") ? apiGet({ action: "list", pin: pin() }) : r;
       });
     },
     request: function (phone, service) { return apiPost({ action: "request", phone: normPhone(phone), service: service || "" }); },
