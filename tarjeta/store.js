@@ -1,10 +1,14 @@
 /* Isla Studio · capa de datos de la tarjeta.
    Modo nube: Google Apps Script (config.API_URL). Modo local: localStorage.
-   Las reglas son las mismas en ambos (y en apps-script-Code.gs). */
+   Las reglas son las mismas en ambos (y en el Code.gs privado de Apps Script). */
 (function () {
   var C = window.ISLA_CONFIG || {};
   var META = C.VISITAS_META || 5;
   var DB_KEY = "isla_fidelidad_db_v1";
+  var PEND_KEY = "isla_fidelidad_pend_v1";
+  /* PIN solo para el MODO LOCAL (pruebas sin conexión). El PIN real vive en el servidor
+     (propiedad ADMIN_PIN de Apps Script) y no está en ningún archivo público. */
+  var LOCAL_PIN = "0000";
   var remote = !!(C.API_URL && /^https:\/\//.test(C.API_URL));
 
   function limaDate(d) {
@@ -59,20 +63,67 @@
     c.history = c.history || [];
     c.history.unshift({ at: limaStamp(), action: action, service: service || "", visitsAfter: c.visits });
   }
-  function applyStamp(c, service, source) {
-    var today = limaDate();
+  function loadPend() { try { return JSON.parse(localStorage.getItem(PEND_KEY)) || []; } catch (e) { return []; } }
+  function savePend(a) { localStorage.setItem(PEND_KEY, JSON.stringify(a)); }
+  function reqOf(phone) {   // solicitud de hoy más reciente
+    var t = limaDate(), r = null;
+    loadPend().forEach(function (x) { if (x.phone === phone && x.date === t) r = x; });
+    return r;
+  }
+  function withReq(c) {
+    var q = reqOf(c.phone);
+    c.request = q ? { id: q.id, status: q.status === "Pendiente" ? "pending" : q.status === "Confirmada" ? "confirmed" : "rejected", at: q.at, service: q.service } : null;
+    return c;
+  }
+  /* Sello CONFIRMADO: solo el estudio (+1 manual o confirmar una solicitud). */
+  function applyStamp(c, service, source, date) {
     if (c.rewardAvailable) return { ok: false, reason: "reward" };
-    if (source !== "admin" && c.lastVisit === today) return { ok: false, reason: "today" };
     c.visits = Math.min(META, (c.visits || 0) + 1);
-    c.lastVisit = today;
+    c.lastVisit = date || limaDate();
     if (service) c.lastService = service;
-    log(c, source === "admin" ? "Visita manual (estudio)" : "Visita (QR)", service);
+    log(c, source === "admin" ? "Visita manual (estudio)" : "Visita (confirmada)", service);
     if (c.visits >= META) { c.rewardAvailable = true; c.rewardCode = code(); log(c, "Premio " + (C.DESCUENTO || "50%") + " desbloqueado", ""); }
     return { ok: true };
   }
   var local = {
-    get: function (phone) { var db = load(); return Promise.resolve({ ok: true, client: db[normPhone(phone)] || null }); },
-    list: function () { var db = load(); return Promise.resolve({ ok: true, clients: Object.keys(db).map(function (k) { return db[k]; }) }); },
+    get: function (phone) { var db = load(), c = db[normPhone(phone)]; return Promise.resolve({ ok: true, client: c ? withReq(c) : null }); },
+    list: function () {
+      var db = load();
+      return Promise.resolve({ ok: true, clients: Object.keys(db).map(function (k) { return db[k]; }),
+        pending: loadPend().filter(function (x) { return x.status === "Pendiente"; }) });
+    },
+    request: function (phone, service) {
+      var db = load(), p = normPhone(phone), c = db[p];
+      if (!validPhone(p)) return Promise.resolve({ ok: false, reason: "phone" });
+      if (!c) return Promise.resolve({ ok: false, reason: "notfound" });
+      var t = limaDate(), a = loadPend(), rq;
+      if (c.rewardAvailable) rq = { ok: false, reason: "reward" };
+      else if (a.some(function (x) { return x.phone === p && x.date === t && x.status === "Pendiente"; })) rq = { ok: false, reason: "pending" };
+      else if (a.some(function (x) { return x.phone === p && x.date === t && x.status === "Confirmada"; }) || c.lastVisit === t) rq = { ok: false, reason: "today" };
+      else {
+        var id = "V-" + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 1679616).toString(36).toUpperCase();
+        a.push({ id: id, at: limaStamp(), date: t, phone: p, name: c.name, service: service || c.lastService || "", status: "Pendiente", resolvedAt: "" });
+        savePend(a); rq = { ok: true, id: id };
+      }
+      return Promise.resolve({ ok: true, client: withReq(c), request: rq });
+    },
+    resolve: function (id, action) {
+      var a = loadPend(), x = a.filter(function (q) { return q.id === id; })[0];
+      if (!x) return Promise.resolve({ ok: false, reason: "norequest" });
+      if (x.status !== "Pendiente") return Promise.resolve({ ok: false, reason: "resolved", status: x.status });
+      var db = load(), c = db[x.phone];
+      if (!c) return Promise.resolve({ ok: false, reason: "notfound" });
+      var st = null;
+      if (action === "confirm") {
+        st = applyStamp(c, x.service, "confirm", x.date);
+        if (!st.ok) return Promise.resolve({ ok: false, reason: st.reason, client: withReq(c) });
+        x.status = "Confirmada";
+      } else { x.status = "Rechazada"; log(c, "Visita rechazada", x.service); }
+      x.resolvedAt = limaStamp(); savePend(a); save(db);
+      return Promise.resolve({ ok: true, client: withReq(c), stamp: st });
+    },
+    confirm: function (id) { return local.resolve(id, "confirm"); },
+    reject: function (id) { return local.resolve(id, "reject"); },
     register: function (d) {
       var db = load(), p = normPhone(d.phone);
       if (!validPhone(p)) return Promise.resolve({ ok: false, reason: "phone" });
@@ -85,15 +136,12 @@
       if (d.service) c.lastService = d.service;
       var bd = normBday(d.birthday); if (bd) c.birthday = bd;
       var st = null;
-      if (d.stamp) st = applyStamp(c, d.service, d.source);
+      if (d.stamp && d.source === "admin") st = applyStamp(c, d.service, "admin");   // solo el panel suma directo
       save(db);
-      return Promise.resolve({ ok: true, isNew: isNew, client: c, stamp: st });
-    },
-    stamp: function (phone, service) {
-      var db = load(), c = db[normPhone(phone)];
-      if (!c) return Promise.resolve({ ok: false, reason: "notfound" });
-      var st = applyStamp(c, service || c.lastService, "qr"); save(db);
-      return Promise.resolve({ ok: true, client: c, stamp: st });
+      var out = { ok: true, isNew: isNew, client: c, stamp: st };
+      if (d.stamp && d.source !== "admin") return local.request(p, d.service).then(function (r) { out.request = r.request; out.client = r.client; return out; });
+      out.client = withReq(c);
+      return Promise.resolve(out);
     },
     adjust: function (phone, delta) {
       var db = load(), c = db[normPhone(phone)];
@@ -104,7 +152,7 @@
         c.visits -= 1; if (c.rewardAvailable && c.visits < META) { c.rewardAvailable = false; c.rewardCode = ""; }
         log(c, "Visita quitada (estudio)", "");
       }
-      save(db); return Promise.resolve({ ok: true, client: c, stamp: st });
+      save(db); return Promise.resolve({ ok: true, client: withReq(c), stamp: st });
     },
     redeem: function (phone) {
       var db = load(), c = db[normPhone(phone)];
@@ -112,7 +160,7 @@
       var used = c.rewardCode;
       c.redemptions = (c.redemptions || 0) + 1; c.visits = 0; c.rewardAvailable = false; c.rewardCode = "";
       log(c, "Premio canjeado " + used, ""); save(db);
-      return Promise.resolve({ ok: true, client: c });
+      return Promise.resolve({ ok: true, client: withReq(c) });
     }
   };
 
@@ -128,12 +176,19 @@
   var pin = function () { return sessionStorage.getItem("isla_admin_pin") || ""; };
   var cloud = {
     get: function (phone) { return apiGet({ action: "get", phone: normPhone(phone) }); },
-    list: function () { return apiGet({ action: "list", pin: pin() }); },
+    // El PIN viaja en el cuerpo del POST (no en la URL). Si el backend es antiguo y no conoce "list" por POST, usa GET.
+    list: function () {
+      return apiPost({ action: "list", pin: pin() }).then(function (r) {
+        return r && r.reason === "action" ? apiGet({ action: "list", pin: pin() }) : r;
+      });
+    },
+    request: function (phone, service) { return apiPost({ action: "request", phone: normPhone(phone), service: service || "" }); },
+    confirm: function (id) { return apiPost({ action: "confirm", pin: pin(), id: id }); },
+    reject: function (id) { return apiPost({ action: "reject", pin: pin(), id: id }); },
     register: function (d) { var b = Object.assign({ action: "register" }, d, { phone: normPhone(d.phone) }); if (d.source === "admin") b.pin = pin(); return apiPost(b); },
-    stamp: function (phone, service) { return apiPost({ action: "stamp", phone: normPhone(phone), service: service || "" }); },
     adjust: function (phone, delta) { return apiPost({ action: "adjust", pin: pin(), phone: normPhone(phone), delta: delta }); },
     redeem: function (phone) { return apiPost({ action: "redeem", pin: pin(), phone: normPhone(phone) }); }
   };
 
-  window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, normBday: normBday, bdayMonth: bdayMonth, bdayText: bdayText, bdayShort: bdayShort, fillBday: fillBday, readBday: readBday, limaMonth: limaMonth, META: META }, remote ? cloud : local);
+  window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, normBday: normBday, bdayMonth: bdayMonth, bdayText: bdayText, bdayShort: bdayShort, fillBday: fillBday, readBday: readBday, limaMonth: limaMonth, META: META, LOCAL_PIN: remote ? "" : LOCAL_PIN }, remote ? cloud : local);
 })();

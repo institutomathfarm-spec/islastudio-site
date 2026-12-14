@@ -18,9 +18,9 @@
   <form id="fPin" autocomplete="off">
     <img class="logo" src="../img/brand/logo-isla-500.webp" width="120" height="124" alt="Isla Studio" style="width:120px">
     <h1>Panel del <em>estudio</em></h1>
-    <p>Registro de la tarjeta de fidelidad. Ingresa el PIN de 4 dígitos.</p>
+    <p>Registro de la tarjeta de fidelidad. Ingresa el PIN del estudio.</p>
     <label class="sr" for="pin">PIN</label>
-    <input class="pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autofocus>
+    <input class="pin" id="pin" type="password" autocomplete="off" maxlength="12" autofocus>
     <p class="err" id="pinErr" role="alert"></p>
     <button class="btn btn--block" type="submit">Entrar</button>
   </form>
@@ -39,6 +39,15 @@
       </div>
       <button class="status" id="status" type="button" aria-haspopup="dialog"><i></i><span id="statusTxt">Modo local</span></button>
     </div>
+
+    <section class="pending" id="pending" aria-labelledby="pend-h">
+      <div class="pending__head">
+        <h2 id="pend-h">Visitas por confirmar <span class="pending__n" id="pendN">0</span></h2>
+        <span class="pending__sync"><span id="syncTxt">Se actualiza sola cada 30 s</span> <button class="btn btn--ghost btn--sm" id="bRefresh" type="button">Actualizar</button></span>
+      </div>
+      <ul class="pending__list" id="pendList" aria-live="polite"></ul>
+      <p class="pending__empty" id="pendEmpty">No hay visitas por confirmar. Cuando una clienta escanee el QR en recepción, aparecerá aquí.</p>
+    </section>
 
     <section class="stats" aria-label="Resumen">
       <div class="stat"><b id="sClients">0</b><span>Clientas registradas</span></div>
@@ -96,9 +105,10 @@
     <p id="setupState" class="notice"></p>
     <p style="margin-bottom:14px">Así cada celular guarda en una sola hoja y este panel ve a todas tus clientas:</p>
     <ol>
-      <li>Abre la hoja <a id="sheetA" target="_blank" rel="noopener">Isla Studio — Registro Tarjeta de Fidelidad</a> y entra a <b>Extensiones → Apps Script</b>. Borra lo que haya y pega el contenido de <a href="apps-script-Code.gs" target="_blank">apps-script-Code.gs</a>. Cambia <code>ADMIN_PIN</code> si quieres otro PIN y guarda.</li>
-      <li>Toca <b>Implementar → Nueva implementación → Aplicación web</b>. Ejecutar como: <b>yo</b>. Quién tiene acceso: <b>Cualquier persona</b>. Autoriza los permisos y copia la URL que termina en <code>/exec</code>.</li>
-      <li>Pega esa URL en <code>API_URL</code> dentro de <code>tarjeta/config.js</code> (o pásasela a tu asistente para que la publique). Desde ese momento todo se guarda en la hoja.</li>
+      <li>Abre la hoja <a id="sheetA" target="_blank" rel="noopener">Isla Studio — Registro Tarjeta de Fidelidad</a> y entra a <b>Extensiones → Apps Script</b>. Borra lo que haya y pega el archivo <code>Code.gs</code> que te entregó tu asistente (no se publica en la web).</li>
+      <li>Toca <b>Implementar → Nueva implementación → Aplicación web</b>. Ejecutar como: <b>yo</b>. Quién tiene acceso: <b>Cualquier persona</b>. Copia la URL que termina en <code>/exec</code>.</li>
+      <li>En <b>Configuración del proyecto → Propiedades de la secuencia de comandos</b> agrega <code>ADMIN_PIN</code> con el PIN de este panel.</li>
+      <li>Pega la URL en <code>API_URL</code> dentro de <code>tarjeta/config.js</code> (o pásasela a tu asistente).</li>
     </ol>
     <p style="font-size:14px;color:var(--muted);margin-top:16px">Mientras tanto la tarjeta funciona en modo local: cada navegador guarda sus propios datos. Sirve para probar todo, pero este panel solo ve las tarjetas abiertas en este mismo navegador.</p>
   </div>

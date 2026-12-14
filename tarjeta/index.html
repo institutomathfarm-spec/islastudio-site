@@ -51,6 +51,19 @@
     </div>
   </section>
 
+  <div class="pend" id="pendBox" role="status" hidden><i id="pendIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#3a2810" stroke-width="2"/><path fill="none" stroke="#3a2810" stroke-width="2" stroke-linecap="round" d="M12 7.5V12l3 2"/></svg></i><div><b id="pendTitle"></b><span id="pendText"></span></div></div>
+  <form class="visit panel" id="fVisit" novalidate hidden>
+    <p class="lead" id="visitLead">¿Qué servicio te haces hoy?</p>
+    <fieldset class="chips"><legend class="sr">Servicio de hoy</legend>
+      <label class="chip"><input type="radio" name="vservice" value="Uñas" checked><span>Uñas</span></label>
+      <label class="chip"><input type="radio" name="vservice" value="Masajes"><span>Masajes</span></label>
+      <label class="chip"><input type="radio" name="vservice" value="Hidrofacial"><span>Hidrofacial</span></label>
+      <label class="chip"><input type="radio" name="vservice" value="Pedicure"><span>Pedicure</span></label>
+    </fieldset>
+    <button class="btn btn--block" type="submit" id="bVisit">Pedir mi sello de hoy</button>
+    <p class="hint">Recepción confirma tu visita y recién ahí se suma el sello.</p>
+  </form>
+
   <div class="reward" id="rewardNote">
     <b>50%</b>
     <p>Al completar tu 5.ª visita obtienes 50% de descuento en tu próxima compra.<small>Vale para uñas, masajes, hidrofacial o pedicure.</small></p>
@@ -134,9 +147,9 @@
     <h2 id="how-h">Cómo funciona</h2>
     <p>Sin cartoncitos que se pierden: todo queda en tu celular.</p>
     <ol class="steps">
-      <li><span><b>Escanea el QR</b> que está en el estudio cuando vengas a tu cita.</span></li>
-      <li><span><b>Suma un sello</b> por visita (uno por día). Lo ves al instante aquí.</span></li>
-      <li><span><b>En la 5.ª visita</b> se activa tu cupón de 50% para tu próxima compra.</span></li>
+      <li><span><b>Escanea el QR</b> que está en recepción cuando llegues a tu cita.</span></li>
+      <li><span><b>Pide tu sello</b> (uno por día) y recepción lo confirma. Lo ves aquí en cuanto se suma.</span></li>
+      <li><span><b>Con la 5.ª visita confirmada</b> se activa tu cupón de 50% para tu próxima compra.</span></li>
     </ol>
   </section>
 

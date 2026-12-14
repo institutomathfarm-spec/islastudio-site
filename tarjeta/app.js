@@ -30,16 +30,16 @@
     t.classList.add("is-on"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("is-on"); }, 4200);
   }
 
-  function renderStamps(n, animateIdx) {
+  function renderStamps(n, animateIdx, wait) {
     var h = "";
     for (var i = 1; i <= META; i++) {
       var on = i <= n, last = i === META;
-      h += '<span class="stamp' + (on ? " is-on" : "") + (i === animateIdx ? " is-new" : "") + '">' +
+      h += '<span class="stamp' + (on ? " is-on" : "") + (i === animateIdx ? " is-new" : "") + (wait && i === n + 1 ? " is-wait" : "") + '">' +
         (last ? "<b>50<small>%</small></b>" + (on ? "" : '<span class="tag">Tu premio</span>') :
           (on ? CHECK : '<span class="n">' + i + "</span>")) + "</span>";
     }
     $("stamps").innerHTML = h;
-    $("stamps").setAttribute("aria-label", n + " de " + META + " visitas");
+    $("stamps").setAttribute("aria-label", n + " de " + META + " visitas" + (wait ? " (una visita por confirmar)" : ""));
     $("count").textContent = n;
     $("barFill").style.width = (n / META * 100) + "%";
   }
@@ -49,8 +49,8 @@
 
   function render(c, animateIdx) {
     current = c;
-    if (!c) { renderStamps(0); $("cardName").textContent = "Tu nombre aquí"; $("cardNo").innerHTML = "San Martín de Porres<br>Lima"; $("bdBox").hidden = true; $("coupon").hidden = true; return; }
-    renderStamps(c.visits || 0, animateIdx);
+    if (!c) { renderStamps(0); $("cardName").textContent = "Tu nombre aquí"; $("cardNo").innerHTML = "San Martín de Porres<br>Lima"; $("bdBox").hidden = true; $("coupon").hidden = true; $("pendBox").hidden = true; $("fVisit").hidden = true; syncPoll(); return; }
+    renderStamps(c.visits || 0, animateIdx, c.request && c.request.status === "pending");
     $("cardName").textContent = c.name || "";
     $("cardNo").innerHTML = "N.º " + esc((c.id || "").replace(/^IS-/, "")) + "<br>" + fmtPhone(c.phone) + (c.birthday ? "<br>Cumple " + esc(S.bdayShort(c.birthday)) : "");
     if (c.rewardAvailable) setTitle("¡Tu premio está listo,", firstName(c.name) + "!"); else setTitle("Hola,", firstName(c.name));
@@ -70,10 +70,11 @@
     // historial
     var hist = (c.history || []).filter(function (h) { return /Visita|Premio|Registro|Alta/.test(h.action); }).slice(0, 8);
     $("hist").innerHTML = hist.length ? hist.map(function (h) {
-      return "<li><b>" + esc(h.action.replace(" (QR)", "")) + (h.service ? " · " + esc(h.service) : "") + "</b><span>" + fmtDate(h.at) + "</span></li>";
+      return "<li><b>" + esc(h.action.replace(" (QR)", "").replace(" (confirmada)", " confirmada")) + (h.service ? " · " + esc(h.service) : "") + "</b><span>" + fmtDate(h.at) + "</span></li>";
     }).join("") : '<li><span>Aún no tienes visitas registradas.</span></li>';
     renderBday(c);
-    $("nextTip").textContent = c.lastVisit ? "Última visita: " + fmtDate(c.lastVisit) + ". Escanea el QR del estudio en cada cita para sumar tu sello." : "Escanea el QR del estudio en tu cita para sumar tu primer sello.";
+    renderRequest(c);
+    $("nextTip").textContent = c.lastVisit ? "Última visita: " + fmtDate(c.lastVisit) + ". Escanea el QR de recepción en cada cita y recepción confirma tu sello." : "Escanea el QR de recepción en tu cita y recepción confirma tu primer sello.";
     show("vCard");
   }
   // Cumpleaños: muestra la fecha o pide registrarla
@@ -108,28 +109,80 @@
     })(t0);
   }
 
-  function afterStamp(res) {
-    var c = res.client, st = res.stamp;
-    if (st && st.ok) {
-      render(c, c.visits);
-      if (c.rewardAvailable) { toast("¡Quinta visita! Tu 50% de descuento ya está activo."); confetti(); msg(""); }
-      else { toast("Sello sumado. Llevas " + c.visits + " de " + META + " visitas."); msg(""); }
-    } else {
-      render(c);
-      if (st && st.reason === "today") msg("Ya registraste tu visita de hoy. Vuelve en tu próxima cita para sumar otro sello.", true);
-      else if (st && st.reason === "reward") msg("Ya completaste tus 5 visitas. Usa tu cupón de 50% en tu próxima compra y empieza una tarjeta nueva.", true);
-    }
-    cleanURL();
-  }
   function cleanURL() { if (fromQR) { fromQR = false; history.replaceState(null, "", location.pathname); } }
   function fail(e) { console.warn(e); msg("No pudimos conectar. Revisa tu internet e inténtalo de nuevo."); }
+  var NOSUP = "Estamos actualizando el registro de visitas y todavía no podemos tomar tu solicitud. Avísanos en recepción y te sumamos el sello.";
+
+  // Estado de la visita de hoy: pedir, pendiente, confirmada o rechazada
+  function renderRequest(c) {
+    var q = c.request, box = $("pendBox"), f = $("fVisit");
+    box.hidden = true; box.classList.remove("pend--ok"); f.hidden = true;
+    if (q && q.status === "pending") {
+      $("pendTitle").textContent = "Tu visita está pendiente de confirmación en recepción";
+      $("pendText").textContent = "Pediste tu sello de hoy a las " + String(q.at || "").slice(11, 16) + (q.service ? " · " + q.service : "") + ". Cuando recepción la confirme, tu tarjeta se actualiza sola.";
+      box.hidden = false;
+    } else if (q && q.status === "confirmed") {
+      $("pendTitle").textContent = "Tu visita de hoy está confirmada";
+      $("pendText").textContent = "Ya se sumó tu sello. ¡Gracias por venir!";
+      box.classList.add("pend--ok"); box.hidden = false;
+    } else if (q && q.status === "rejected") {
+      $("pendTitle").textContent = "Recepción no pudo confirmar tu visita de hoy";
+      $("pendText").textContent = "Si crees que es un error, avísanos en recepción.";
+      box.hidden = false;
+    }
+    if (fromQR && !c.rewardAvailable && (!q || q.status === "rejected")) {
+      f.hidden = false;
+      $("visitLead").textContent = (firstName(c.name) ? firstName(c.name) + ", " : "") + "¿qué servicio te haces hoy?";
+      var r = f.querySelector('input[value="' + (c.lastService || "Uñas") + '"]'); if (r) r.checked = true;
+    }
+    syncPoll();
+  }
+  // Mientras la visita está pendiente, la tarjeta consulta cada pocos segundos si recepción ya la confirmó
+  var pollT = null;
+  function syncPoll() {
+    clearInterval(pollT); pollT = null;
+    if (current && current.request && current.request.status === "pending") pollT = setInterval(poll, C.POLL_MS || 10000);
+  }
+  function poll() {
+    if (!current || document.hidden) return;
+    var before = current;
+    S.get(before.phone).then(function (r) {
+      if (!r.ok || !r.client || !current || current.phone !== before.phone) return;
+      var st = r.client.request && r.client.request.status;
+      if (st === "pending") return;
+      if (r.client.visits > before.visits) {
+        render(r.client, r.client.visits);
+        if (r.client.rewardAvailable) { toast("¡Quinta visita! Tu 50% de descuento ya está activo."); confetti(); }
+        else toast("¡Visita confirmada! Llevas " + r.client.visits + " de " + META + ".");
+      } else render(r.client);
+    }).catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+
+  // Pide la visita (queda PENDIENTE; el sello lo suma recepción)
+  function requestVisit(service) {
+    return S.request(current.phone, service).then(function (r) {
+      if (!r.ok || !r.request) { cleanURL(); render(current); msg(NOSUP); return; }   // backend antiguo o error: mensaje claro
+      var q = r.request;
+      if (q.ok) { cleanURL(); msg(""); render(r.client); toast("Listo, avisamos a recepción."); }
+      else {
+        render(r.client);
+        if (q.reason === "today") { cleanURL(); render(r.client); msg("Ya tienes tu visita de hoy registrada. Vuelve en tu próxima cita.", true); }
+        else if (q.reason === "reward") msg("Ya completaste tus 5 visitas. Usa tu cupón de 50% en tu próxima compra y empieza una tarjeta nueva.", true);
+        else if (q.reason === "pending") cleanURL();
+        else msg(NOSUP);
+      }
+    });
+  }
 
   function open(phone) {
     return S.get(phone).then(function (r) {
       if (!r.ok || !r.client) return null;
       localStorage.setItem(MY, r.client.phone);
-      if (fromQR) return S.stamp(r.client.phone, r.client.lastService).then(afterStamp).then(function () { return true; });
-      render(r.client); return true;
+      render(r.client);
+      if (fromQR && r.client.rewardAvailable) msg("Ya completaste tus 5 visitas. Usa tu cupón de 50% en tu próxima compra y empieza una tarjeta nueva.", true);
+      else if (fromQR && r.client.request && r.client.request.status !== "rejected") cleanURL();
+      return true;
     });
   }
 
@@ -143,13 +196,28 @@
     if (!f.name.value.trim()) { f.name.focus(); return; }
     if (!ok) return;
     var b = $("bRegister"); b.disabled = true; b.textContent = "Activando…";
-    S.register({ name: f.name.value, phone: phone, email: email, optin: f.optin.checked, service: f.service.value, birthday: bd.value, stamp: fromQR }).then(function (r) {
+    // El registro es un paso aparte: nunca suma sello. Si viene del QR, además deja la visita de hoy PENDIENTE.
+    S.register({ name: f.name.value, phone: phone, email: email, optin: f.optin.checked, service: f.service.value, birthday: bd.value }).then(function (r) {
       if (!r.ok) { $("ePhone").hidden = false; return; }
       localStorage.setItem(MY, r.client.phone);
-      if (fromQR) afterStamp(r);
-      else { render(r.client); toast(r.isNew ? "¡Listo! Tu tarjeta está activa." : "Encontramos tu tarjeta."); msg(r.isNew ? "Tu tarjeta está activa. En tu próxima cita escanea el QR del estudio para sumar tu primer sello." : "", true); }
       scrollTo({ top: 0, behavior: "smooth" });
+      var willAsk = fromQR && !r.client.rewardAvailable && !(r.client.request && r.client.request.status !== "rejected");
+      if (!willAsk) render(r.client);
+      if (willAsk) {
+        current = r.client;
+        return requestVisit(f.service.value).then(function () { if (current && current.request && current.request.status === "pending") toast("¡Tarjeta activa! Tu visita queda por confirmar en recepción."); });
+      }
+      toast(r.isNew ? "¡Listo! Tu tarjeta está activa." : "Encontramos tu tarjeta.");
+      msg(r.isNew ? "Tu tarjeta está activa. En tu próxima cita escanea el QR de recepción y recepción confirmará tu primer sello." : "", true);
     }).catch(fail).finally(function () { b.disabled = false; b.textContent = "Activar mi tarjeta"; });
+  });
+
+  // pedir la visita de hoy (clienta ya registrada que escaneó el QR)
+  $("fVisit").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!current) return;
+    var b = $("bVisit"); b.disabled = true;
+    requestVisit(e.target.vservice.value).catch(fail).finally(function () { b.disabled = false; });
   });
 
   // buscar
@@ -185,7 +253,7 @@
   // inicio
   S.fillBday($("rBday"), $("rBmon")); S.fillBday($("bDay"), $("bMon"));
   renderStamps(0);
-  if (fromQR) $("regLead").textContent = "Estás en el estudio: activa tu tarjeta y te sumamos tu primera visita de hoy.";
+  if (fromQR) $("regLead").textContent = "Actívala una sola vez. Tu visita de hoy queda por confirmar en recepción y ahí se suma tu primer sello.";
   var mine = localStorage.getItem(MY);
   if (mine) open(mine).then(function (found) { if (!found) { localStorage.removeItem(MY); show("vRegister"); } }).catch(function (e) { fail(e); show("vRegister"); });
   else show("vRegister");

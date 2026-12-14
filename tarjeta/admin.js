@@ -2,7 +2,7 @@
 (function () {
   var S = window.IslaStore, C = window.ISLA_CONFIG, META = S.META;
   var $ = function (id) { return document.getElementById(id); };
-  var all = [];
+  var all = [], pend = [], seen = null, timer = null, pendSig = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmtPhone(p) { return String(p || "").replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3"); }
   function fmtDate(s) {
@@ -13,20 +13,23 @@
   var tt;
   function toast(t) { $("toastTxt").textContent = t; $("toast").classList.add("is-on"); clearTimeout(tt); tt = setTimeout(function () { $("toast").classList.remove("is-on"); }, 3200); }
 
-  // PIN
-  function enter() { $("gate").hidden = true; $("app").hidden = false; load(); }
+  // PIN: lo valida el servidor (propiedad ADMIN_PIN de Apps Script). En modo local solo hay un PIN de pruebas.
+  function pinMsg(r) { return r && r.reason === "locked" ? "Demasiados intentos. Espera unos minutos e inténtalo otra vez." : "PIN incorrecto."; }
+  function enter() { $("gate").hidden = true; $("app").hidden = false; load(); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) load(true); }, C.REFRESH_MS || 30000); }
   $("fPin").addEventListener("submit", function (e) {
     e.preventDefault();
     var v = $("pin").value.trim();
     if (S.remote) {
       sessionStorage.setItem("isla_admin_pin", v);
-      S.list().then(function (r) { if (r.ok) { all = r.clients; enter(); } else { $("pinErr").textContent = "PIN incorrecto."; sessionStorage.removeItem("isla_admin_pin"); } })
-        .catch(function () { $("pinErr").textContent = "No se pudo conectar con Google Sheets."; });
-    } else if (v === String(C.ADMIN_PIN)) { sessionStorage.setItem("isla_admin_pin", v); enter(); }
+      S.list().then(function (r) {
+        if (r.ok) { enter(); }
+        else { $("pinErr").textContent = pinMsg(r); sessionStorage.removeItem("isla_admin_pin"); $("pin").value = ""; }
+      }).catch(function () { $("pinErr").textContent = "No se pudo conectar con Google Sheets."; sessionStorage.removeItem("isla_admin_pin"); });
+    } else if (v === S.LOCAL_PIN) { sessionStorage.setItem("isla_admin_pin", v); enter(); }
     else { $("pinErr").textContent = "PIN incorrecto."; $("pin").value = ""; }
   });
   $("bLogout").addEventListener("click", function () { sessionStorage.removeItem("isla_admin_pin"); location.reload(); });
-  if (sessionStorage.getItem("isla_admin_pin") && (S.remote || sessionStorage.getItem("isla_admin_pin") === String(C.ADMIN_PIN))) enter();
+  if (sessionStorage.getItem("isla_admin_pin") && (S.remote || sessionStorage.getItem("isla_admin_pin") === S.LOCAL_PIN)) enter();
 
   // estado de conexión
   $("status").classList.toggle("is-live", S.remote);
@@ -39,16 +42,67 @@
   document.querySelectorAll(".drawer").forEach(function (d) { d.addEventListener("click", function (e) { if (e.target === d) d.hidden = true; }); });
   addEventListener("keydown", function (e) { if (e.key === "Escape") document.querySelectorAll(".drawer").forEach(function (d) { d.hidden = true; }); });
 
-  function load() { return S.list().then(function (r) { if (r.ok) { all = r.clients || []; draw(); } }).catch(function () { toast("No se pudo cargar el registro."); }); }
+  function load(quiet) {
+    return S.list().then(function (r) {
+      if (!r.ok) {
+        if (r.reason === "pin" || r.reason === "locked") { sessionStorage.removeItem("isla_admin_pin"); toast(pinMsg(r)); setTimeout(function () { location.reload(); }, 1200); }
+        return;
+      }
+      all = r.clients || []; pend = r.pending || [];
+      var ids = pend.map(function (x) { return x.id; });
+      if (seen && ids.some(function (id) { return seen.indexOf(id) < 0; })) toast("Nueva visita por confirmar.");
+      seen = ids; draw();
+      $("syncTxt").textContent = "Actualizado " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" }) + " · se actualiza sola cada 30 s";
+    }).catch(function () { if (!quiet) toast("No se pudo cargar el registro."); else $("syncTxt").textContent = "Sin conexión · reintentando…"; });
+  }
+
+  // Visitas por confirmar
+  function drawPending() {
+    var t = S.limaDate();
+    $("pendN").textContent = pend.length; $("pending").classList.toggle("is-empty", !pend.length);
+    $("pendEmpty").hidden = pend.length > 0;
+    document.title = (pend.length ? "(" + pend.length + ") " : "") + "Panel del estudio · Tarjeta de fidelidad | Isla Studio";
+    var sig = pend.map(function (x) { return x.id + ":" + ((all.find(function (k) { return k.phone === x.phone; }) || {}).visits); }).join("|");
+    if (sig === pendSig) return;   // sin cambios: no se vuelve a dibujar (así un clic nunca se pierde en un refresco)
+    pendSig = sig;
+    $("pendList").innerHTML = pend.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).map(function (x) {
+      var c = all.find(function (k) { return k.phone === x.phone; }) || {}, cnt = c.visits != null ? c.visits : 0;
+      var when = String(x.at).slice(11, 16) + (x.date && x.date !== t ? " · " + fmtDate(x.date) : "");
+      return '<li data-id="' + esc(x.id) + '">' +
+        "<div><b>" + esc(x.name || c.name || "Sin nombre") + '</b><small>Lleva ' + cnt + "/" + META + (c.rewardAvailable ? " · tiene premio sin canjear" : " visitas") + "</small></div>" +
+        '<div><a href="https://wa.me/51' + esc(x.phone) + '" target="_blank" rel="noopener">' + fmtPhone(x.phone) + "</a></div>" +
+        '<div><span class="svc">' + esc(x.service || "—") + "</span><small>" + esc(when) + "</small></div>" +
+        '<div class="acts"><button class="btn btn--sm" data-pa="confirm" data-id="' + esc(x.id) + '">Confirmar</button>' +
+        '<button class="btn btn--sm btn--ghost" data-pa="reject" data-id="' + esc(x.id) + '">Rechazar</button></div></li>';
+    }).join("");
+  }
+  $("pendList").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-pa]"); if (!b) return;
+    var id = b.dataset.id, a = b.dataset.pa, x = pend.find(function (q) { return q.id === id; }); if (!x) return;
+    if (a === "reject" && !confirm("¿Rechazar la visita de " + x.name + "? No se suma el sello.")) return;
+    var row = b.closest("li"); row.querySelectorAll("button").forEach(function (k) { k.disabled = true; });
+    (a === "confirm" ? S.confirm(id) : S.reject(id)).then(function (r) {
+      if (r.ok) {
+        pend = pend.filter(function (q) { return q.id !== id; }); seen = pend.map(function (q) { return q.id; });
+        replace(r.client);
+        toast(a === "confirm" ? (r.client.rewardAvailable ? x.name + " completó su tarjeta: 50% disponible." : "Visita confirmada: " + x.name + " lleva " + r.client.visits + "/" + META + ".") : "Visita rechazada.");
+      } else if (r.reason === "resolved" || r.reason === "norequest") { toast("Esa visita ya estaba resuelta."); load(true); }
+      else if (r.reason === "reward") { toast(x.name + " tiene un premio sin canjear. Canjéalo primero y luego confirma."); row.querySelectorAll("button").forEach(function (k) { k.disabled = false; }); }
+      else if (r.reason === "pin" || r.reason === "locked") { toast(pinMsg(r)); }
+      else { toast("No se pudo guardar."); row.querySelectorAll("button").forEach(function (k) { k.disabled = false; }); }
+    }).catch(function () { toast("No se pudo conectar."); row.querySelectorAll("button").forEach(function (k) { k.disabled = false; }); });
+  });
+  $("bRefresh").addEventListener("click", function () { load(); });
 
   function draw() {
+    drawPending();
     var q = $("q").value.trim().toLowerCase(), f = $("filter").value, mNow = S.limaMonth();
     var nBd = all.filter(function (c) { return S.bdayMonth(c.birthday) === mNow; }).length;
     $("optBday").textContent = "Cumpleaños este mes (" + nBd + ")";
     $("sClients").textContent = all.length;
     var visits = 0, ready = 0, red = 0;
     all.forEach(function (c) {
-      visits += c.totalVisits != null ? +c.totalVisits : (c.history || []).filter(function (h) { return /^Visita (\(QR\)|manual)/.test(h.action); }).length;
+      visits += c.totalVisits != null ? +c.totalVisits : (c.history || []).filter(function (h) { return /^Visita (\(QR\)|\(confirmada\)|manual)/.test(h.action); }).length;
       if (c.rewardAvailable) ready++; red += +c.redemptions || 0;
     });
     $("sVisits").textContent = visits; $("sReady").textContent = ready; $("sRedeemed").textContent = red;
