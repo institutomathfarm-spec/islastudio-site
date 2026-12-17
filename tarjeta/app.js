@@ -30,6 +30,14 @@
   }
   function show(view) {
     ["vRegister", "vLookup", "vCard"].forEach(function (v) { $(v).hidden = v !== view; });
+    // Con la tarjeta activa no se muestra ningún formulario de datos abajo: solo la tarjeta, el descuento y "Cómo funciona".
+    if (view === "vCard") { $("vCard").hidden = true; clearDataForms(); }
+  }
+  // Borra lo que la clienta escribió en los formularios de registro / recuperar tarjeta
+  function clearDataForms() {
+    ["fRegister", "fLookup"].forEach(function (id) { var f = $(id); if (f) f.reset(); });
+    ["ePhone", "eEmail", "eBday", "eLookup"].forEach(function (id) { if ($(id)) $(id).hidden = true; });
+    if ($("lPhone")) $("lPhone").value = "";
   }
   function msg(text, ok) {
     var m = $("msg");
