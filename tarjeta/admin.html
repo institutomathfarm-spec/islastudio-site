@@ -14,6 +14,7 @@
 <link rel="preload" href="../fonts/cormorant-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tarjeta.css">
+<link rel="stylesheet" href="cumples.css">
 </head>
 <body>
 <div class="deco" aria-hidden="true"><i class="fr"></i><i class="pl"></i><i class="pr"></i><i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><i class="sp s4"></i><i class="sp s5"></i></div>
@@ -63,6 +64,33 @@
       </div>
       <ul class="pending__list" id="pendList" aria-live="polite"></ul>
       <p class="pending__empty" id="pendEmpty">No hay visitas por confirmar. Cuando una clienta escanee el QR en recepción, aparecerá aquí.</p>
+    </section>
+
+    <section class="bday" id="cumples" aria-labelledby="cum-h">
+      <div class="bday__head">
+        <div>
+          <h2 id="cum-h">Cumpleaños <span class="bday__n" id="cumN">0</span></h2>
+          <p class="bday__date" id="cumDate"></p>
+        </div>
+        <div class="bday__disc">
+          <span id="cumDiscLbl">Descuento del saludo</span>
+          <div class="pills" id="cumPills" role="group" aria-labelledby="cumDiscLbl">
+            <button type="button" class="pill" data-bdisc="20" aria-pressed="false">20%</button>
+            <button type="button" class="pill" data-bdisc="30" aria-pressed="false">30%</button>
+            <button type="button" class="pill" data-bdisc="50" aria-pressed="false">50%</button>
+          </div>
+        </div>
+      </div>
+      <div id="cumBody" aria-live="polite"><p class="bday__none">Cargando cumpleaños…</p></div>
+      <details class="bday__edit" id="cumEdit">
+        <summary>Editar el saludo de WhatsApp</summary>
+        <div class="bday__editgrid">
+          <div class="field"><label for="cumTplHoy">Para quien cumple hoy</label><textarea id="cumTplHoy" rows="3" maxlength="600"></textarea></div>
+          <div class="field"><label for="cumTplPronto">Para quien cumple pronto</label><textarea id="cumTplPronto" rows="3" maxlength="600"></textarea></div>
+        </div>
+        <p class="hint">Usa <b>{nombre}</b> para el nombre de la clienta y <b>{descuento}</b> para el descuento elegido.</p>
+        <div class="bday__editbtns"><button class="btn btn--sm" id="cumSaveTpl" type="button">Guardar saludo</button><button class="btn btn--ghost btn--sm" id="cumResetTpl" type="button">Volver al original</button><span class="bday__tplnote" id="cumTplNote" role="status"></span></div>
+      </details>
     </section>
 
     <section class="promo" id="promo" aria-labelledby="promo-h" hidden>
@@ -240,5 +268,6 @@
 <script src="promos-lib.js"></script>
 <script src="admin.js"></script>
 <script src="promos.js"></script>
+<script src="cumples.js"></script>
 </body>
 </html>

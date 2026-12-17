@@ -1,0 +1,55 @@
+/* Isla Studio · panel: sección Cumpleaños */
+.bday{margin:0 0 26px;border:1px solid var(--line);background:linear-gradient(160deg,#fffdf8,#fbf3e4);padding:18px clamp(14px,2.4vw,26px) 16px;position:relative}
+.bday::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--foil)}
+.bday.has-today{border:1.5px solid transparent;border-image:var(--foil) 1;box-shadow:0 26px 44px -30px rgba(122,88,24,.7)}
+.bday__head{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.bday h2{font:600 clamp(26px,3.2vw,32px)/1.1 var(--serif);color:var(--espresso);display:flex;align-items:center;gap:12px;margin:0}
+.bday__n{min-width:34px;height:34px;padding:0 10px;border-radius:99px;background:var(--foil);color:#3a2810;font:700 17px/34px var(--sans);text-align:center;box-shadow:0 0 0 3px #fffdf8,0 0 0 4px rgba(154,113,38,.7)}
+.bday.is-empty .bday__n{background:#efe2c8;box-shadow:none;color:var(--espresso-2)}
+.bday__date{margin:3px 0 0;font-size:13px;color:var(--espresso-2)}
+.bday__disc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bday__disc>span{font-size:13px;font-weight:600;color:var(--espresso-2)}
+.bday__disc .pill{min-width:54px;min-height:38px;padding:0 12px;font-size:14px}
+.bday__grp{margin-top:14px}
+.bday__grp h3{margin:0 0 8px;font:600 20px/1.2 var(--serif);color:var(--espresso);display:flex;align-items:center;gap:8px}
+.bday__gn{min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:#efe2c8;color:var(--espresso);font:700 12px/22px var(--sans);text-align:center}
+.bday__list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bday__row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px 16px;align-items:center;background:var(--paper);border:1px solid var(--line);border-left:4px solid rgba(214,162,61,.55);padding:10px 14px}
+.bday__row.is-today{border-left-color:var(--gold-deep);background:linear-gradient(120deg,#fffaf0,#fdf1d3);box-shadow:0 10px 22px -16px rgba(122,88,24,.8)}
+.bday__row.is-sent{opacity:.86}
+.bday__who{min-width:0}
+.bday__who b{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.bday__who small,.bday__when small{display:block;color:var(--espresso-2);font-size:13px;margin-top:2px}
+.bday__who a{text-decoration:none;border-bottom:1px solid rgba(154,113,38,.5);white-space:nowrap}
+.bday__when{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.bday__badge{display:inline-block;font:700 13px/1 var(--sans);padding:6px 10px;border-radius:99px;border:1px solid var(--gold-deep);color:var(--gold-text);background:rgba(214,162,61,.14);white-space:nowrap}
+.bday__badge--hoy{background:var(--foil);color:#2a1d0c;font-size:14px;padding:7px 13px;box-shadow:0 6px 12px -8px rgba(122,88,24,.8)}
+.bday__sent{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border:1px solid rgba(63,90,60,.45);color:var(--ok);background:rgba(63,90,60,.08);white-space:nowrap;vertical-align:1px}
+.bday__act{display:flex;justify-content:flex-end}
+.bday__wa{gap:8px;min-height:44px;white-space:nowrap}
+.bday__wa svg{width:18px;height:18px}
+.bday__wa.is-sent{background:transparent;color:var(--ok);border-color:rgba(63,90,60,.55);box-shadow:none}
+.bday__nophone{font-size:13px;color:var(--espresso-2)}
+.bday__none{margin:12px 0 0;color:var(--espresso-2);font-size:15px}
+.bday__nobd{margin:10px 0 0;color:var(--espresso-2);font-size:12.5px}
+.bday__month{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
+.bday__month>summary,.bday__edit>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--gold-text);min-height:36px;padding:6px 0}
+.bday__month .bday__list{margin-top:6px}
+.bday__edit{margin-top:12px;border-top:1px dashed var(--line);padding-top:6px}
+.bday__editgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.bday__edit textarea{width:100%;font:400 14px/1.45 var(--sans);padding:10px;border:1px solid var(--line);background:var(--paper);color:var(--espresso);resize:vertical}
+.bday__edit .hint{font-size:12.5px;color:var(--espresso-2);margin:8px 0}
+.bday__editbtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bday__tplnote{font-size:13px;color:var(--ok)}
+@media(max-width:700px){
+  .bday__row{grid-template-columns:minmax(0,1fr) auto}
+  .bday__act{grid-column:1/-1;justify-content:stretch}
+  .bday__act .bday__wa{width:100%}
+  .bday__when{align-items:flex-end;text-align:right}
+  .bday__disc{width:100%;justify-content:space-between}
+  .bday__disc .pills{flex:1;max-width:260px}
+  .bday__disc .pill{flex:1}
+  .bday__editgrid{grid-template-columns:1fr}
+}
+.bday__month>summary::before,.bday__edit>summary::before{content:"▸ ";color:var(--gold-deep)}
+.bday__month[open]>summary::before,.bday__edit[open]>summary::before{content:"▾ "}
