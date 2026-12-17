@@ -49,6 +49,23 @@
     var v = normBday(day.value + "/" + mon.value); return { value: v, error: !v };
   }
   function limaMonth() { return +limaDate().slice(5, 7); }
+  /* DESCUENTO (v6): 50, 30 o 20%. Devuelve el número o null si no es válido. */
+  var DISCOUNTS = [50, 30, 20];
+  function normDiscount(v) { var t = String(v == null ? "" : v).trim().replace(/\s*%$/, ""); return /^(50|30|20)$/.test(t) ? +t : null; }
+  function blankDiscount(v) { var t = String(v == null ? "" : v).trim().toLowerCase(); return t === "" || t === "default"; }
+  var DEF_KEY = "isla_fidelidad_descuento_v1";
+  function localDefault() { try { return normDiscount(localStorage.getItem(DEF_KEY)) || 50; } catch (e) { return 50; } }
+  function ownDiscount(c) { return normDiscount(c && c.discount) || ""; }
+  function effDiscount(c, dd) { return ownDiscount(c) || normDiscount(dd) || 50; }
+  /* Completa defaultDiscount / discount / effectiveDiscount de una respuesta (el backend anterior no los trae: 50%). */
+  function withDisc(r) {
+    if (!r || typeof r !== "object") return r;
+    var dd = normDiscount(r.defaultDiscount) || (remote ? 50 : localDefault());
+    r.defaultDiscount = dd;
+    if (r.client) { r.client.effectiveDiscount = effDiscount(r.client, r.client.effectiveDiscount || dd); if (!remote) r.client.discount = ownDiscount(r.client); }
+    if (r.clients) r.clients.forEach(function (c) { c.discount = ownDiscount(c); c.effectiveDiscount = c.discount || dd; });
+    return r;
+  }
   function code() {
     var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
     var r = new Uint32Array(4); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach(function (_, i) { r[i] = Math.random() * 1e9; });
@@ -82,15 +99,16 @@
     c.lastVisit = date || limaDate();
     if (service) c.lastService = service;
     log(c, source === "admin" ? "Visita manual (estudio)" : "Visita (confirmada)", service);
-    if (c.visits >= META) { c.rewardAvailable = true; c.rewardCode = code(); log(c, "Premio " + (C.DESCUENTO || "50%") + " desbloqueado", ""); }
+    if (c.visits >= META) { c.rewardAvailable = true; c.rewardCode = code(); log(c, "Premio " + effDiscount(c, localDefault()) + "% desbloqueado", ""); }
     return { ok: true };
   }
   var local = {
-    get: function (phone) { var db = load(), c = db[normPhone(phone)]; return Promise.resolve({ ok: true, client: c ? withReq(c) : null }); },
+    get: function (phone) { var db = load(), c = db[normPhone(phone)]; return Promise.resolve(withDisc({ ok: true, client: c ? withReq(c) : null, defaultDiscount: localDefault() })); },
+    config: function () { return Promise.resolve({ ok: true, defaultDiscount: localDefault() }); },
     list: function () {
       var db = load();
       return Promise.resolve({ ok: true, clients: Object.keys(db).map(function (k) { return db[k]; }),
-        pending: loadPend().filter(function (x) { return x.status === "Pendiente"; }) });
+        pending: loadPend().filter(function (x) { return x.status === "Pendiente"; }), version: 6, features: { promos: false, discount: true }, defaultDiscount: localDefault() });
     },
     request: function (phone, service) {
       var db = load(), p = normPhone(phone), c = db[p];
@@ -138,9 +156,13 @@
       var bd = normBday(d.birthday); if (bd) c.birthday = bd;
       if (!isNew && d.source === "admin" && d.promos !== undefined && (d.promos === true) !== !!c.promo) { c.promo = d.promos === true; c.promoAt = c.promo ? limaDate() : ""; log(c, "Promos: " + (c.promo ? "acepta" : "baja") + " (recepción)", ""); }
       var st = null;
+      if (d.source === "admin" && d.discount !== undefined) {
+        if (blankDiscount(d.discount)) c.discount = "";
+        else { var nd = normDiscount(d.discount); if (!nd) return Promise.resolve({ ok: false, reason: "discount" }); if (nd !== ownDiscount(c)) { c.discount = nd; log(c, isNew ? "Descuento propio: " + nd + "%" : "Descuento cambiado a " + nd + "%", ""); } }
+      }
       if (d.stamp && d.source === "admin") st = applyStamp(c, d.service, "admin");   // solo el panel suma directo
       save(db);
-      var out = { ok: true, isNew: isNew, client: c, stamp: st };
+      var out = { ok: true, isNew: isNew, client: c, stamp: st, defaultDiscount: localDefault() };
       if (d.stamp && d.source !== "admin") return local.request(p, d.service).then(function (r) { out.request = r.request; out.client = r.client; return out; });
       out.client = withReq(c);
       return Promise.resolve(out);
@@ -164,13 +186,28 @@
     },
     /* Las promociones masivas necesitan el Google Sheet conectado */
     promoList: function () { return Promise.resolve({ ok: false, reason: "local" }); },
-    redeem: function (phone) {
+    redeem: function (phone, discount) {
       var db = load(), c = db[normPhone(phone)];
       if (!c || !c.rewardAvailable) return Promise.resolve({ ok: false, reason: "noreward" });
+      var rd = blankDiscount(discount) ? effDiscount(c, localDefault()) : normDiscount(discount);
+      if (!rd) return Promise.resolve({ ok: false, reason: "discount" });
       var used = c.rewardCode;
       c.redemptions = (c.redemptions || 0) + 1; c.visits = 0; c.rewardAvailable = false; c.rewardCode = "";
-      log(c, "Premio canjeado " + used, ""); save(db);
-      return Promise.resolve({ ok: true, client: withReq(c) });
+      log(c, "Canje premio (" + rd + "% desc.) " + used, ""); save(db);
+      return Promise.resolve({ ok: true, client: withReq(c), discount: rd });
+    },
+    setDefaultDiscount: function (v) {
+      var n = normDiscount(v); if (!n) return Promise.resolve({ ok: false, reason: "discount" });
+      localStorage.setItem(DEF_KEY, String(n)); return Promise.resolve({ ok: true, defaultDiscount: n });
+    },
+    setClientDiscount: function (phone, v) {
+      var db = load(), c = db[normPhone(phone)];
+      if (!c) return Promise.resolve({ ok: false, reason: "notfound" });
+      var blank = blankDiscount(v), n = blank ? "" : normDiscount(v);
+      if (!blank && !n) return Promise.resolve({ ok: false, reason: "discount" });
+      if (ownDiscount(c) !== n) { c.discount = n; log(c, n ? "Descuento cambiado a " + n + "%" : "Descuento: usa el del estudio (" + localDefault() + "%)", ""); save(db); }
+      var o = withReq(c); o.discount = ownDiscount(c); o.effectiveDiscount = effDiscount(c, localDefault());
+      return Promise.resolve({ ok: true, client: o, defaultDiscount: localDefault() });
     }
   };
 
@@ -185,19 +222,26 @@
   }
   var pin = function () { return sessionStorage.getItem("isla_admin_pin") || ""; };
   var cloud = {
-    get: function (phone) { return apiGet({ action: "get", phone: normPhone(phone) }); },
+    get: function (phone) { return apiGet({ action: "get", phone: normPhone(phone) }).then(withDisc); },
+    config: function () { return apiGet({ action: "config" }).then(withDisc); },
     // El PIN viaja en el cuerpo del POST (no en la URL). Si el backend es antiguo y no conoce "list" por POST, usa GET.
     list: function () {
       return apiPost({ action: "list", pin: pin() }).then(function (r) {
         return r && (r.reason === "action" || r.reason === "phone") ? apiGet({ action: "list", pin: pin() }) : r;
-      });
+      }).then(withDisc);
     },
-    request: function (phone, service) { return apiPost({ action: "request", phone: normPhone(phone), service: service || "" }); },
+    request: function (phone, service) { return apiPost({ action: "request", phone: normPhone(phone), service: service || "" }).then(withDisc); },
     confirm: function (id) { return apiPost({ action: "confirm", pin: pin(), id: id }); },
     reject: function (id) { return apiPost({ action: "reject", pin: pin(), id: id }); },
-    register: function (d) { var b = Object.assign({ action: "register" }, d, { phone: normPhone(d.phone) }); if (d.source === "admin") b.pin = pin(); return apiPost(b); },
+    register: function (d) { var b = Object.assign({ action: "register" }, d, { phone: normPhone(d.phone) }); if (d.source === "admin") b.pin = pin(); else delete b.discount; return apiPost(b).then(withDisc); },
     adjust: function (phone, delta) { return apiPost({ action: "adjust", pin: pin(), phone: normPhone(phone), delta: delta }); },
-    redeem: function (phone) { return apiPost({ action: "redeem", pin: pin(), phone: normPhone(phone) }); },
+    redeem: function (phone, discount) { var b = { action: "redeem", pin: pin(), phone: normPhone(phone) }; if (normDiscount(discount)) b.discount = normDiscount(discount); return apiPost(b); },
+    // Descuento (necesita el Code.gs v6; con el anterior responde reason "phone" o "action")
+    setDefaultDiscount: function (v) { if (!normDiscount(v)) return Promise.resolve({ ok: false, reason: "discount" }); return apiPost({ action: "set_default_discount", pin: pin(), discount: normDiscount(v) }); },
+    setClientDiscount: function (phone, v) {
+      if (!blankDiscount(v) && !normDiscount(v)) return Promise.resolve({ ok: false, reason: "discount" });
+      return apiPost({ action: "set_client_discount", pin: pin(), phone: normPhone(phone), discount: blankDiscount(v) ? "" : normDiscount(v) });
+    },
     consent: function (phone, value) { return apiPost({ action: "consent", pin: pin(), phone: normPhone(phone), value: !!value }); },
     // Promociones (necesitan el Code.gs v5; con el anterior responden reason "phone" o "action")
     promoList: function () { return apiPost({ action: "promo_list", pin: pin() }); },
@@ -208,5 +252,5 @@
     promoMark: function (id, phone) { return apiPost({ action: "promo_mark", pin: pin(), id: id, phone: normPhone(phone) }); }
   };
 
-  window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, normBday: normBday, bdayMonth: bdayMonth, bdayText: bdayText, bdayShort: bdayShort, fillBday: fillBday, readBday: readBday, limaMonth: limaMonth, META: META, LOCAL_PIN: remote ? "" : LOCAL_PIN }, remote ? cloud : local);
+  window.IslaStore = Object.assign({ remote: remote, limaDate: limaDate, normPhone: normPhone, validPhone: validPhone, normBday: normBday, bdayMonth: bdayMonth, bdayText: bdayText, bdayShort: bdayShort, fillBday: fillBday, readBday: readBday, limaMonth: limaMonth, META: META, DISCOUNTS: DISCOUNTS, normDiscount: normDiscount, blankDiscount: blankDiscount, LOCAL_PIN: remote ? "" : LOCAL_PIN }, remote ? cloud : local);
 })();

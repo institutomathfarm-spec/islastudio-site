@@ -37,11 +37,24 @@
   <main class="admin">
     <div class="admin__head">
       <div>
-        <p class="kicker">Tarjeta de fidelidad · 5 visitas = 50%</p>
+        <p class="kicker">Tarjeta de fidelidad · 5 visitas = <span data-disc-def>50%</span></p>
         <h1>Registro de <em>clientas</em></h1>
       </div>
       <div class="admin__tools"><button class="btn btn--ghost btn--sm" id="bGoPromo" type="button">Promociones</button><button class="status" id="status" type="button" aria-haspopup="dialog"><i></i><span id="statusTxt">Modo local</span></button></div>
     </div>
+
+    <section class="disc" id="discBar" aria-labelledby="disc-h">
+      <div class="disc__txt">
+        <h2 id="disc-h">Descuento del premio</h2>
+        <p>Descuento por defecto de la tarjeta al completar las 5 visitas. En el registro puedes darle a una clienta un descuento distinto.</p>
+      </div>
+      <div class="pills" id="discPills" role="group" aria-label="Descuento por defecto">
+        <button type="button" class="pill" data-disc="50" aria-pressed="true">50%</button>
+        <button type="button" class="pill" data-disc="30" aria-pressed="false">30%</button>
+        <button type="button" class="pill" data-disc="20" aria-pressed="false">20%</button>
+      </div>
+      <p class="disc__note" id="discNote" role="status" hidden></p>
+    </section>
 
     <section class="pending" id="pending" aria-labelledby="pend-h">
       <div class="pending__head">
@@ -101,7 +114,7 @@
     <section class="stats" aria-label="Resumen">
       <div class="stat"><b id="sClients">0</b><span>Clientas registradas</span></div>
       <div class="stat"><b id="sVisits">0</b><span>Visitas totales</span></div>
-      <div class="stat stat--hi"><b id="sReady">0</b><span>Premios 50% por canjear</span></div>
+      <div class="stat stat--hi"><b id="sReady">0</b><span>Premios por canjear</span></div>
       <div class="stat"><b id="sRedeemed">0</b><span>Premios canjeados</span></div>
     </section>
 
@@ -109,14 +122,14 @@
       <label class="sr" for="q">Buscar</label>
       <input class="search" id="q" type="search" placeholder="Buscar por nombre, celular o correo">
       <label class="sr" for="filter">Filtrar</label>
-      <select id="filter"><option value="all">Todas</option><option value="gift">50% disponible</option><option value="prog">En progreso</option><option value="bday" id="optBday">Cumpleaños este mes</option><option value="optin">Aceptan promociones</option></select>
+      <select id="filter"><option value="all">Todas</option><option value="gift">Premio disponible</option><option value="prog">En progreso</option><option value="bday" id="optBday">Cumpleaños este mes</option><option value="optin">Aceptan promociones</option></select>
       <button class="btn btn--ghost" id="bNew" type="button">+ Nueva clienta</button>
       <button class="btn" id="bCsv" type="button">Exportar CSV</button>
     </div>
 
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Nombre</th><th>WhatsApp</th><th>Correo</th><th>Cumpleaños</th><th>Visitas</th><th>Última visita</th><th>Estado</th><th>Canjes</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>WhatsApp</th><th>Correo</th><th>Cumpleaños</th><th>Visitas</th><th>Descuento</th><th>Última visita</th><th>Estado</th><th>Canjes</th><th>Acciones</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="empty" id="empty" hidden>Todavía no hay clientas. Cuando alguien escanee el QR aparecerá aquí.</div>
@@ -176,11 +189,30 @@
       <fieldset class="field" style="border:0;padding:0;margin:0 0 18px;min-width:0"><legend class="lbl" style="padding:0;margin-bottom:6px">Cumpleaños <span class="opt">(opcional)</span></legend>
         <div class="row2"><div><label class="sr" for="nBd">Día</label><select id="nBd"></select></div><div><label class="sr" for="nBm">Mes</label><select id="nBm"></select></div></div>
         <span class="err" id="nBdErr" hidden>Esa fecha no existe.</span></fieldset>
+      <div class="field" id="nDiscField"><label for="nDisc">Descuento del premio</label><select id="nDisc" name="discount"><option value="">Por defecto (50%)</option><option value="50">50%</option><option value="30">30%</option><option value="20">20%</option></select><span class="hint">Se aplica cuando complete sus 5 visitas. Puedes cambiarlo después en el registro.</span></div>
       <div class="field"><label for="nService">Servicio</label><select id="nService" name="service"><option>Uñas</option><option>Masajes</option><option>Hidrofacial</option><option>Pedicure</option></select></div>
       <label class="check"><input type="checkbox" name="stamp" checked> <span>Sumar la visita de hoy</span></label>
       <label class="check"><input type="checkbox" name="promos"> <span>Aceptó recibir promociones (lo dijo en recepción)</span></label>
       <button class="btn btn--block" type="submit">Guardar clienta</button>
     </form>
+  </div>
+</div>
+
+<!-- canjear premio: elegir el descuento -->
+<div class="drawer drawer--center" id="dRedeem" hidden role="dialog" aria-modal="true" aria-labelledby="rd-h">
+  <div class="drawer__in">
+    <h2 id="rd-h">Canjear premio</h2>
+    <p class="rd__what" id="rdWhat"></p>
+    <fieldset class="rd__fs"><legend>Descuento que se aplica</legend>
+      <div class="pills pills--lg" id="rdPills" role="radiogroup" aria-label="Descuento que se aplica">
+        <button type="button" class="pill" role="radio" data-disc="50" aria-checked="true">50%</button>
+        <button type="button" class="pill" role="radio" data-disc="30" aria-checked="false">30%</button>
+        <button type="button" class="pill" role="radio" data-disc="20" aria-checked="false">20%</button>
+      </div>
+    </fieldset>
+    <p class="rd__hint" id="rdHint"></p>
+    <p class="notice" id="rdNote" hidden></p>
+    <div class="mail__btns"><button class="btn btn--ghost" id="rdCancel" type="button">Cancelar</button><button class="btn" id="rdOk" type="button">Canjear premio</button></div>
   </div>
 </div>
 

@@ -163,6 +163,32 @@ a{color:inherit}
 .toast i svg{width:16px;height:16px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 
+/* ===== descuento del premio (v6) ===== */
+.disc{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:0 0 18px;padding:14px 18px;border:1px solid var(--line);background:linear-gradient(160deg,#fffdf8,#fbf3e4);position:relative}
+.disc::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--foil)}
+.disc__txt{flex:1 1 280px;min-width:0}
+.disc__txt h2{font-size:24px}
+.disc__txt p{font-size:13px;color:var(--espresso-2);line-height:1.45;margin-top:2px}
+.disc__note{flex-basis:100%;font-size:13px;color:var(--gold-text);margin:0}
+.pills{display:inline-flex;gap:6px;padding:4px;border:1px solid rgba(154,113,38,.45);background:var(--paper);border-radius:999px}
+.pill{min-width:62px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--espresso);font:600 15px var(--sans);cursor:pointer;transition:background .2s var(--ease)}
+.pill:hover{background:rgba(214,162,61,.16)}
+.pill[aria-pressed="true"],.pill[aria-checked="true"]{background:var(--foil);border-color:var(--gold-deep);color:#2a1d0c;box-shadow:0 6px 12px -8px rgba(122,88,24,.7)}
+.pill:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+.pill:disabled{opacity:.55;cursor:not-allowed}
+.pills--lg{display:grid;grid-template-columns:repeat(3,1fr);width:100%;border-radius:4px;padding:5px;gap:6px}
+.pills--lg .pill{min-height:54px;font-size:20px;border-radius:3px;font-family:var(--serif);font-weight:600}
+.dsel{min-height:38px;max-width:100%;padding:0 28px 0 10px;border:1px solid rgba(154,113,38,.55);border-radius:2px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%239a7126' stroke-width='1.8' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--espresso);font:500 13px var(--sans);appearance:none;-webkit-appearance:none;cursor:pointer}
+.dsel.is-own{border-color:var(--gold-deep);background-color:rgba(214,162,61,.14);font-weight:600}
+.dsel:focus{outline:none;border-color:var(--gold-deep);box-shadow:0 0 0 3px rgba(214,162,61,.35)}
+.dcell{white-space:nowrap}
+.rd__what{margin:6px 0 16px;color:var(--espresso)}
+.rd__fs{border:0;padding:0;margin:0 0 10px;min-width:0}
+.rd__fs legend{font-size:14px;font-weight:600;margin-bottom:8px;padding:0}
+.rd__hint{font-size:13px;color:var(--espresso-2);margin-bottom:18px}
+#dRedeem .mail__btns{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+@media(max-width:640px){.disc{padding:12px 14px}.disc .pills{width:100%}.disc .pill{flex:1}#dRedeem .mail__btns .btn{flex:1}}
+
 /* ===== panel del estudio ===== */
 .admin{position:relative;max-width:1280px;margin:0 auto;padding:12px clamp(16px,3vw,40px) 64px}
 .adminbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,3vw,40px) 0;max-width:1280px;margin:0 auto}

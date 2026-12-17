@@ -16,3 +16,10 @@ Reglas: 5 visitas confirmadas → 50% en la próxima compra con código `ISLA50-
 - Correo: lo envía el backend (MailApp, desde el Gmail del estudio) respetando la cuota diaria; lo que no cabe queda en la hoja `ColaCorreos` y sale solo. WhatsApp: lista semimanual (cada fila abre wa.me con el mensaje listo).
 - Hojas nuevas: `Promociones`, `EnviosPromo`, `ColaCorreos`. Si el backend es el anterior, la sección muestra un aviso y el resto del panel funciona igual.
 - `/img/brand/logo-isla-email.png`: logo PNG con fondo transparente para el correo (WebP no se ve en todos los clientes de correo).
+
+## Descuento del premio (50%, 30% o 20%)
+- En el panel, la barra **Descuento del premio** elige el descuento por defecto de la tarjeta (botones 50% / 30% / 20%). Se guarda en la propiedad `DEFAULT_DISCOUNT` de Apps Script.
+- En el registro, cada clienta tiene un selector **Descuento**: «Por defecto (X%)» o un valor propio (50%, 30%, 20%). El valor propio se guarda en la columna **P · Descuento (%)** de `Clientas` (vacío = usa el del estudio). El alta manual (+ Nueva clienta) también permite elegirlo.
+- Al **Canjear**, una ventana deja confirmar el descuento que se aplica (preseleccionado con el de la clienta). Queda en `Historial` como `Canje premio (30% desc.) CÓDIGO`.
+- La tarjeta de la clienta muestra su descuento efectivo; antes de identificarse muestra el del estudio. Con el backend anterior (v5) todo sigue en 50% y el panel avisa que el cambio de descuento aún no está activo.
+- Siguen siendo 5 visitas.

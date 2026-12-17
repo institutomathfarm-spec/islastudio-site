@@ -6,6 +6,18 @@
   var params = new URLSearchParams(location.search);
   var fromQR = params.get("sello") === "1";
   var current = null;
+  /* Descuento del premio: el de la clienta (lo manda el servidor) o, antes de identificarse, el del estudio. 50% si no hay dato. */
+  var defDisc = 50, shownDisc = 50;
+  function discOf(c) { return (c && S.normDiscount(c.effectiveDiscount)) || (c && S.normDiscount(c.discount)) || defDisc; }
+  function applyDisc(n) {
+    shownDisc = n;
+    document.querySelectorAll("[data-disc]").forEach(function (e) { e.textContent = n + "%"; });
+    var cb = $("coupon-h"); if (cb) cb.innerHTML = n + "<span>%</span>";
+    var cw = $("cWa"); if (cw && cw.childNodes.length) { var last = cw.childNodes[cw.childNodes.length - 1]; if (last.nodeType === 3) last.nodeValue = " Separar mi cita con el " + n + "%"; }
+    if (!current) $("subtitle").textContent = "Cada vez que vienes al estudio sumas un sello. Con cinco, tienes " + n + "% de descuento en tu siguiente compra.";
+    var stamps = $("stamps").querySelectorAll(".stamp");
+    if (stamps.length && !current) renderStamps(0);
+  }
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#3a2810" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg>';
   var GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-5-3.5-5-1.2C7 7 9.5 7 12 7Zm0 0c1.5-3.5 5-3.5 5-1.2C17 7 14.5 7 12 7Z"/></svg>';
 
@@ -35,7 +47,7 @@
     for (var i = 1; i <= META; i++) {
       var on = i <= n, last = i === META;
       h += '<span class="stamp' + (on ? " is-on" : "") + (i === animateIdx ? " is-new" : "") + (wait && i === n + 1 ? " is-wait" : "") + '">' +
-        (last ? "<b>50<small>%</small></b>" + (on ? "" : '<span class="tag">Tu premio</span>') :
+        (last ? "<b>" + shownDisc + "<small>%</small></b>" + (on ? "" : '<span class="tag">Tu premio</span>') :
           (on ? CHECK : '<span class="n">' + i + "</span>")) + "</span>";
     }
     $("stamps").innerHTML = h;
@@ -49,6 +61,7 @@
 
   function render(c, animateIdx) {
     current = c;
+    applyDisc(discOf(c));
     if (!c) { renderStamps(0); $("cardName").textContent = "Tu nombre aquí"; $("cardNo").innerHTML = "San Martín de Porres<br>Lima"; $("bdBox").hidden = true; $("coupon").hidden = true; $("pendBox").hidden = true; $("fVisit").hidden = true; syncPoll(); return; }
     renderStamps(c.visits || 0, animateIdx, c.request && c.request.status === "pending");
     $("cardName").textContent = c.name || "";
@@ -56,13 +69,13 @@
     if (c.rewardAvailable) setTitle("¡Tu premio está listo,", firstName(c.name) + "!"); else setTitle("Hola,", firstName(c.name));
     var left = META - (c.visits || 0);
     $("subtitle").textContent = c.rewardAvailable ? "Completaste tus cinco visitas. Usa tu cupón en tu próxima compra." :
-      (left === 1 ? "Te falta una visita para tu 50% de descuento." : "Te faltan " + left + " visitas para tu 50% de descuento.");
+      (left === 1 ? "Te falta una visita para tu " + discOf(c) + "% de descuento." : "Te faltan " + left + " visitas para tu " + discOf(c) + "% de descuento.");
     $("rewardNote").hidden = !!c.rewardAvailable;
     // cupón
     var cp = $("coupon");
     if (c.rewardAvailable) {
       $("cCode").textContent = c.rewardCode; $("cName").textContent = c.name; $("cPhone").textContent = fmtPhone(c.phone);
-      var t = "Hola Isla Studio, soy " + c.name + " (" + fmtPhone(c.phone) + "). Completé mi tarjeta de fidelidad y quiero separar mi cita con el 50% de descuento. Mi código es " + c.rewardCode + ".";
+      var t = "Hola Isla Studio, soy " + c.name + " (" + fmtPhone(c.phone) + "). Completé mi tarjeta de fidelidad y quiero separar mi cita con el " + discOf(c) + "% de descuento. Mi código es " + c.rewardCode + ".";
       $("cWa").href = "https://wa.me/" + C.WHATSAPP + "?text=" + encodeURIComponent(t);
       if (cp.hidden && animateIdx) cp.classList.add("is-new");
       cp.hidden = false;
@@ -154,7 +167,7 @@
       if (st === "pending") return;
       if (r.client.visits > before.visits) {
         render(r.client, r.client.visits);
-        if (r.client.rewardAvailable) { toast("¡Quinta visita! Tu 50% de descuento ya está activo."); confetti(); }
+        if (r.client.rewardAvailable) { toast("¡Quinta visita! Tu " + discOf(r.client) + "% de descuento ya está activo."); confetti(); }
         else toast("¡Visita confirmada! Llevas " + r.client.visits + " de " + META + ".");
       } else render(r.client);
     }).catch(function () {});
@@ -170,7 +183,7 @@
       else {
         render(r.client);
         if (q.reason === "today") { cleanURL(); render(r.client); msg("Ya tienes tu visita de hoy registrada. Vuelve en tu próxima cita.", true); }
-        else if (q.reason === "reward") msg("Ya completaste tus 5 visitas. Usa tu cupón de 50% en tu próxima compra y empieza una tarjeta nueva.", true);
+        else if (q.reason === "reward") msg("Ya completaste tus 5 visitas. Usa tu cupón de " + discOf(r.client || current) + "% en tu próxima compra y empieza una tarjeta nueva.", true);
         else if (q.reason === "pending") cleanURL();
         else msg(NOSUP);
       }
@@ -182,7 +195,7 @@
       if (!r.ok || !r.client) return null;
       localStorage.setItem(MY, r.client.phone);
       render(r.client);
-      if (fromQR && r.client.rewardAvailable) msg("Ya completaste tus 5 visitas. Usa tu cupón de 50% en tu próxima compra y empieza una tarjeta nueva.", true);
+      if (fromQR && r.client.rewardAvailable) msg("Ya completaste tus 5 visitas. Usa tu cupón de " + discOf(r.client) + "% en tu próxima compra y empieza una tarjeta nueva.", true);
       else if (fromQR && r.client.request && r.client.request.status !== "rejected") cleanURL();
       return true;
     });
@@ -251,11 +264,13 @@
   document.querySelectorAll("[data-go]").forEach(function (a) {
     a.addEventListener("click", function () { show(a.dataset.go === "lookup" ? "vLookup" : "vRegister"); msg(""); });
   });
-  $("bSwitch").addEventListener("click", function () { localStorage.removeItem(MY); render(null); resetTitle(); $("rewardNote").hidden = false; show("vLookup"); msg(""); });
+  $("bSwitch").addEventListener("click", function () { localStorage.removeItem(MY); render(null); applyDisc(defDisc); resetTitle(); $("rewardNote").hidden = false; show("vLookup"); msg(""); });
 
   // inicio
   S.fillBday($("rBday"), $("rBmon")); S.fillBday($("bDay"), $("bMon"));
   renderStamps(0);
+  // Descuento por defecto del estudio (backend v6). Si no llega, se queda en 50%.
+  if (S.config) S.config().then(function (r) { var n = r && S.normDiscount(r.defaultDiscount); if (n) { defDisc = n; if (!current) applyDisc(n); } }).catch(function () {});
   if (fromQR) $("regLead").textContent = "Actívala una sola vez. Tu visita de hoy queda por confirmar en recepción y ahí se suma tu primer sello.";
   var mine = localStorage.getItem(MY);
   if (mine) open(mine).then(function (found) { if (!found) { localStorage.removeItem(MY); show("vRegister"); } }).catch(function (e) { fail(e); show("vRegister"); });
